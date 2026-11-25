@@ -1,0 +1,25 @@
+element,identifiant_manuscrit,chapitre,etape,fichier_ou_source
+Figure,fig:e0-ecart,7.2,e0_pilote,fig00_pilote_ecart_par_classe
+Tableau,tbl:configs-fixes,7.2,e0_configs,results/exp0_pilot_fixed/ecart_par_classe.csv
+Tableau,tbl:recompenses,7.2,e0_recompenses,results/exp0_recompenses/ecart_par_classe.csv
+Figure,fig:entrainement,7.2,train,fig06_entrainement_Q_OOD
+Figure,fig:qtable,7.2,train,fig05_qtable_Q_OOD
+Figure,fig:qtable-phi,Annexe,train,fig05b_qtable_Q_ALL_phi
+Tableau,tbl:e1,7.3,e1,results/analyse/e1_kp01_generes/ecart_moyen.md
+Tableau,tbl:e1-tests,7.3,e1,results/analyse/e1_kp01_generes/tests_statistiques.md
+Figure,"fig:e1-ecart, e1-boites, e1-rangs, e1-succes, e1-convergence, e1-diversite, e1-qualite",7.3,e1,fig01_e1_*
+Figure,fig:politique,7.3,e1,fig04_politique_actions
+Tableau,"tbl:e2, tbl:jooken",7.4,e2,results/analyse/e2_kp01_benchmarks/ecart_moyen.md
+Figure,"fig:e2-ecart, e2-rangs, e2-succes, e2-qualite, e2-boites, e2-convergence",7.4 et annexe,e2,fig02_e2_*
+Tableau,tbl:e3,7.5,e3_certifier,results/analyse/e3_mkp/ecart_moyen.md ; friedman_rangs.md
+Tableau,tbl:e3bis,7.5,e3bis_budget,results/e3_mkp/e3_bis_budget_egal.csv ; e3_bis_longue.csv ; ecart_moyen.md
+Figure,"fig:e3-ecart, e3-rangs, e3-succes, e3-boites, e3-qualite",7.5 et annexe,e3_certifier,fig03_e3_*
+Tableau,tbl:e5,7.6,e5,results/e5_scalabilite/
+Figure,fig:scalabilite,7.6,e5,fig07_scalabilite
+Tableau,tbl:resultats-cas,7.7,cas_usage,cas_usage/resultats_cas_usage.md
+Figure,fig:cas-usage,7.7,cas_usage,app_cas_usage (capture)
+Figure,fig:boucle-rl-ag,5,schema_boucle,fig08_boucle_rl_ag
+Figure,fig:app-accueil … fig:app-scenarios,6,captures,app_*.png
+Tableau,tbl:validite (tests et ressources),6,performance,results/performance/rapport_performance.md
+Tableau,"tbl:synthese-hypotheses, tbl:verdicts",7.8 et 8,(synthèse manuelle),"construit à la main à partir des étapes e1, e2, e3, e5 : aucun script"
+Figure,"schémas Mermaid et Matplotlib des chapitres 1 à 5 (d01…d24, organigrammes)",1 à 6,(dépôt du mémoire),04_MANUSCRIT/schemas/render.sh et scripts *.py : voir P-FIG

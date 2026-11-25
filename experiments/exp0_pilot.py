@@ -15,21 +15,13 @@ variants = {
     "GA-QL-b": {"gamma": 0.5},
     "GA-QL-c": {"alpha": 0.3, "eps_start": 0.5},
 }
-# enregistrement des variantes sous des clés distinctes
-import rlga_kp.controllers as C
-_orig = C.make_controller
-def mk(key, **kw):
-    if key.startswith("GA-QL-") and key != "GA-QL-T":
-        return C.QLearningController(name=key, **kw)
-    return _orig(key, **kw)
-C.make_controller = mk
-import common; common.make_controller = mk
 
-ref = references(insts, milp_time=30)
-df = run_campaign("exp0_pilot", insts, ["GA", "GA-RAND", "GA-UCB"] + list(variants), range(6),
-                  cfg_kw={"n_generations": 200}, ctrl_kw=variants)
-df = attach_reference(df, ref)
-ref.to_csv(os.path.join(RESULTS, "exp0_pilot", "references.csv"), index=False)
-df.to_csv(os.path.join(RESULTS, "exp0_pilot", "runs_gap.csv"), index=False)
-print(df.pivot_table(index="class", columns="method", values="gap_pct", aggfunc="mean").round(4).to_string())
-print(df.groupby("method")["gap_pct"].mean().round(4).sort_values().to_string())
+if __name__ == "__main__":
+    ref = references(insts, milp_time=30)
+    df = run_campaign("exp0_pilot", insts, ["GA", "GA-RAND", "GA-UCB"] + list(variants), range(6),
+                      cfg_kw={"n_generations": 200}, ctrl_kw=variants)
+    df = attach_reference(df, ref)
+    ref.to_csv(os.path.join(RESULTS, "exp0_pilot", "references.csv"), index=False)
+    df.to_csv(os.path.join(RESULTS, "exp0_pilot", "runs_gap.csv"), index=False)
+    print(df.pivot_table(index="class", columns="method", values="gap_pct", aggfunc="mean").round(4).to_string())
+    print(df.groupby("method")["gap_pct"].mean().round(4).sort_values().to_string())

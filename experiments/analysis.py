@@ -211,7 +211,7 @@ def summary_tables(name, df, group="class"):
     ranks, st, p, cd, N = friedman(df)
     fr = pd.DataFrame({"rang moyen": ranks}).rename(index=ren)
     fmt_table(fr, os.path.join(out, "friedman_rangs"),
-              f"Rangs moyens (Friedman χ²={st:.2f}, p={p:.2e}, N={N}, CD Nemenyi={cd:.2f}) — {name}", 2)
+              f"Rangs moyens (Friedman χ²={st:.2f}, p={p:.2e}, N={N}, DC Nemenyi={cd:.2f}) — {name}", 2)
     with open(os.path.join(out, "friedman.json"), "w") as f:
         json.dump({"chi2": st, "p": p, "cd": cd, "N": N, "ranks": ranks.to_dict()}, f, indent=1)
     return mean, ranks, cd, p
@@ -229,7 +229,7 @@ def fig_dot_by_class(df, name, title, fig_id, classes=None):
     ncol = 2 if len(classes) > 1 else 1
     nrow = int(np.ceil(len(classes) / ncol))
     fig, axes = plt.subplots(nrow, ncol, figsize=(8.2, 0.36 * len(ms) * nrow + 0.55 * nrow + 0.8),
-                             squeeze=False, gridspec_kw={"wspace": 0.16, "hspace": 0.45})
+                             squeeze=False, gridspec_kw={"wspace": 1.05 if ncol > 1 else 0.2, "hspace": 0.62})
     for k, (ax, c) in enumerate(zip(axes.flat, classes)):
         sub = df[df["class"] == c]
         mean = sub.groupby("method")["gap_pct"].mean()
@@ -239,13 +239,13 @@ def fig_dot_by_class(df, name, title, fig_id, classes=None):
                 ax.errorbar(mean[m], y, xerr=1.96 * se[m], fmt="o", color=COLORS[m], ms=7,
                             ecolor=COLORS[m], elinewidth=1.6, capsize=0)
         ax.set_yticks(range(len(ms)))
-        ax.set_yticklabels([LABELS[m] for m in ms] if k % ncol == 0 else [])
+        ax.set_yticklabels([LABELS[m] for m in ms])   # titres des deux axes sur chaque sous-graphe
+        ax.set_ylabel("méthode")
         ax.invert_yaxis()
         ax.set_title(f"classe {c}" if len(c) <= 4 else c, fontweight="bold")
         ax.set_xlim(left=0)
         ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(3))
-        if k >= len(classes) - ncol:
-            ax.set_xlabel("écart moyen à l'optimum (%)")
+        ax.set_xlabel("écart moyen à l'optimum (%)")
     for ax in list(axes.flat)[len(classes):]:
         ax.axis("off")
     fig.suptitle(title, x=0.01, ha="left")
@@ -256,8 +256,8 @@ def fig_boxplots(df, name, title, fig_id, classes):
     ms = methods_in(df)
     ncol = 2
     nrow = int(np.ceil(len(classes) / ncol))
-    fig, axes = plt.subplots(nrow, ncol, figsize=(8.2, 3.9 * nrow), squeeze=False,
-                             gridspec_kw={"hspace": 0.75, "wspace": 0.25})
+    fig, axes = plt.subplots(nrow, ncol, figsize=(8.2, 4.4 * nrow), squeeze=False,
+                             gridspec_kw={"hspace": 1.15, "wspace": 0.3})
     for k, (ax, c) in enumerate(zip(axes.flat, classes)):
         sub = df[df["class"] == c]
         data = [sub[sub.method == m]["gap_pct"].values for m in ms]
@@ -270,7 +270,8 @@ def fig_boxplots(df, name, title, fig_id, classes):
         ax.set_xticks(range(1, len(ms) + 1))
         ax.set_xticklabels([LABELS[m] for m in ms], rotation=40, ha="right")
         ax.set_title(f"classe {c}" if len(c) <= 4 else c, fontweight="bold")
-        ax.set_ylabel("écart à l'optimum (%)" if k % ncol == 0 else "")
+        ax.set_ylabel("écart à l'optimum (%)")
+        ax.set_xlabel("méthode")
     for ax in list(axes.flat)[len(classes):]:
         ax.axis("off")
     fig.suptitle(title, x=0.01, ha="left")
@@ -301,23 +302,22 @@ def fig_convergence(name, df, instances, fig_id, title):
     ncol = 2
     nrow = int(np.ceil(len(instances) / ncol))
     for what, suffix, ylab in (("best", "", "écart du meilleur (%)"), ("div", "_diversite", "diversité D")):
-        fig, axes = plt.subplots(nrow, ncol, figsize=(8.2, 3.1 * nrow + 1.0), squeeze=False, sharex=True,
-                                 gridspec_kw={"hspace": 0.35, "wspace": 0.25})
+        fig, axes = plt.subplots(nrow, ncol, figsize=(8.2, 3.8 * nrow + 1.0), squeeze=False, sharex=True,
+                                 gridspec_kw={"hspace": 0.5, "wspace": 0.32})
         for k, (ax, inst) in enumerate(zip(axes.flat, instances)):
             for m in methods_in(df):
                 idx = [i for i, (a, b) in enumerate(keys) if a == inst and b == m]
                 if not idx:
                     continue
                 y = 100 * (ref[inst] - best[idx[0]]) / ref[inst] if what == "best" else div[idx[0]]
-                ax.plot(np.arange(1, len(y) + 1), y, color=COLORS[m], lw=2.2, label=LABELS[m])
+                ax.plot(np.arange(1, len(y) + 1), y, color=COLORS[m], lw=1.3, alpha=0.9, label=LABELS[m])
             if what == "best":
-                ax.set_yscale("symlog", linthresh=0.01)
+                ax.set_yscale("symlog", linthresh=0.001)
                 ax.set_ylim(bottom=0)
             ax.set_title(_pretty_instance(inst), fontweight="bold")
-            if k % ncol == 0:
-                ax.set_ylabel(ylab)
-            if k >= len(instances) - ncol:
-                ax.set_xlabel("génération")
+            ax.set_ylabel(ylab)
+            ax.set_xlabel("génération")
+            ax.tick_params(labelbottom=True)
         for ax in list(axes.flat)[len(instances):]:
             ax.axis("off")
         h, l = axes[0, 0].get_legend_handles_labels()
@@ -336,7 +336,7 @@ def fig_ranks(ranks, cd, p, fig_id, title):
         ax.text(ranks[m] + 0.08, y, f"{ranks[m]:.2f}", va="center", fontsize=10.5, color="#2b2b29")
     best = ranks.iloc[0]
     ax.axvspan(best, best + cd, color="#cde2fb", alpha=0.6, lw=0,
-               label=f"différence critique de Nemenyi (CD = {cd:.2f}) ; test de Friedman : p = {p:.2e}")
+               label=f"différence critique de Nemenyi (DC = {cd:.2f}) ; test de Friedman : p = {p:.2e}")
     ax.set_yticks(range(len(ms)))
     ax.set_yticklabels([LABELS[m] for m in ms])
     ax.invert_yaxis()
@@ -353,8 +353,8 @@ def fig_policy(name, df, fig_id, title, methods=("GA-QL", "GA-QL-T"), classes=("
     cls = df.groupby("instance")["class"].first()
     methods = [m for m in methods if m in set(df.method)]
     classes = [c for c in classes if c in set(df["class"])]
-    fig, axes = plt.subplots(len(methods), len(classes), figsize=(2.9 * len(classes) + 1.2, 2.3 * len(methods) + 1.4),
-                             squeeze=False, gridspec_kw={"hspace": 0.4, "wspace": 0.06})
+    fig, axes = plt.subplots(len(methods), len(classes), figsize=(3.1 * len(classes) + 2.2, 3.2 * len(methods) + 1.4),
+                             squeeze=False, gridspec_kw={"hspace": 0.95, "wspace": 0.42})
     for i, m in enumerate(methods):
         for j, c in enumerate(classes):
             idx = [k for k, (a, b) in enumerate(keys) if b == m and cls.get(a) == c]
@@ -368,9 +368,9 @@ def fig_policy(name, df, fig_id, title, methods=("GA-QL", "GA-QL-T"), classes=("
                         color="white" if v > 25 else "#2b2b29")
             ax.set_yticks(range(3)); ax.set_yticklabels(["début", "milieu", "fin"])
             ax.set_xticks(range(9))
-            ax.set_xticklabels(ACTION_LABELS if i == len(methods) - 1 else [], rotation=60, ha="right", fontsize=9)
-            if j > 0:
-                ax.set_yticklabels([])
+            ax.set_xticklabels(ACTION_LABELS, rotation=60, ha="right", fontsize=8)
+            ax.set_xlabel("couple d'opérateurs", fontsize=9)
+            ax.set_ylabel("phase", fontsize=9)
             court = {"GA-QL": "QL en ligne", "GA-QL-T": "QL pré-entraîné", "GA-UCB": "UCB1"}.get(m, LABELS[m])
             ax.set_title(f"{court} · {c}", fontsize=10.5, fontweight="bold")
             ax.grid(False)
@@ -410,8 +410,8 @@ def fig_success_failure(df, fig_id, title, pairs):
     """Différence d'écart moyen par instance (négatif = la 1re méthode gagne) — succès et échecs."""
     per = df.groupby(["class", "instance", "method"])["gap_pct"].mean().unstack()
     pairs = [(a, b) for a, b in pairs if a in per and b in per]
-    fig, axes = plt.subplots(len(pairs), 1, figsize=(8.2, 3.0 * len(pairs) + 0.6), squeeze=False,
-                             gridspec_kw={"hspace": 0.55})
+    fig, axes = plt.subplots(len(pairs), 1, figsize=(8.2, 3.8 * len(pairs) + 0.6), squeeze=False,
+                             gridspec_kw={"hspace": 0.7})
     for ax, (a, b) in zip(axes[:, 0], pairs):
         d = (per[a] - per[b]).reset_index()
         d.columns = ["class", "instance", "diff"]
@@ -419,6 +419,7 @@ def fig_success_failure(df, fig_id, title, pairs):
         cols = np.where(d["diff"] < -1e-9, "#2a78d6", np.where(d["diff"] > 1e-9, "#e34948", "#b5b3ad"))
         ax.bar(range(len(d)), d["diff"], color=cols, width=0.85)
         ax.axhline(0, color="#52514e", lw=0.8)
+        ax.set_yscale("symlog", linthresh=0.002)  # rend visibles les petites différences
         cls_list = list(d["class"])
         centers, names, start = [], [], 0
         for i in range(1, len(cls_list) + 1):
@@ -429,7 +430,8 @@ def fig_success_failure(df, fig_id, title, pairs):
                 start = i
         ax.set_xticks(centers)
         ax.set_xticklabels(names)
-        ax.set_ylabel("Δ écart (points de %)")
+        ax.set_ylabel("Δ écart (points de %, échelle symlog)")
+        ax.set_xlabel("classe d'instances")
         n_w, n_l = (d["diff"] < -1e-9).sum(), (d["diff"] > 1e-9).sum()
         ax.set_title(f"{LABELS[a]} vs {LABELS[b]} : {n_w} gains, {n_l} pertes", loc="left",
                      fontweight="bold", fontsize=10.5)
@@ -455,14 +457,22 @@ def fig_exact_vs_meta(ref, df, fig_id, title):
     if "t_milp" in r:
         gm = (100 * (refv - r.loc[refv.index, "milp"]) / refv).mean()
         pts.append(("MILP", r["t_milp"].mean(), gm))
-    markers = {"GREEDY": "s", "DP": "D", "MILP": "D"}
+    markers = {"GREEDY": "s", "DP": "D", "MILP": "P", "GA": "o", "GA-RAND": "v", "GA-UCB": "^", "GA-QL": "<",
+               "GA-QL-T": "*", "GA-QL-Tphi": ">", "GA-FIX-UX+BF3": "X"}
+    COLORS_LOC = dict(COLORS, DP="#52514e", MILP="#9a9893")
     for m, t, g in pts:
         lab = LABELS[m] + (" (instances où elle est faisable)" if m == "DP" else "")
-        ax.scatter(t, g, s=80, color=COLORS[m], marker=markers.get(m, "o"), edgecolor="white", linewidth=1.5,
-                   zorder=3, label=lab)
+        ax.scatter(t, g, s=150 if m == "GA-QL-T" else 90, color=COLORS_LOC[m], marker=markers.get(m, "o"),
+                   edgecolor="black", linewidth=0.6, alpha=0.8, zorder=3, label=lab)
     ax.set_xscale("log")
     ax.set_yscale("symlog", linthresh=0.01)
     ax.set_ylim(bottom=0, top=max(g for _, _, g in pts) * 2.5)
+    # points quasi superposés : une étiquette fléchée unique
+    grp = [(t, g) for m, t, g in pts if m in ("GA-RAND", "GA-UCB", "GA-QL", "GA-QL-Tphi")]
+    if len(grp) > 1 and max(abs(np.log10(t / grp[0][0])) for t, _ in grp) < 0.1:
+        tm, gm_ = float(np.mean([t for t, _ in grp])), float(np.mean([g for _, g in grp]))
+        ax.annotate("aléatoire, UCB1, QL en ligne\net QL + φ(I) superposés", xy=(tm, gm_), xytext=(tm * 0.08, gm_ * 1.9),
+                    fontsize=9, arrowprops=dict(arrowstyle="->", color="#52514e"))
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=3, fontsize=9.5, frameon=False)
     ax.set_xlabel("temps moyen par instance ou par exécution (s, échelle log)")
     ax.set_ylabel("écart moyen à l'optimum (%)")
@@ -477,21 +487,26 @@ def fig_scalability(fig_id):
     d = pd.read_csv(p)
     best = d.groupby(["class", "n", "seed"])["value"].transform("max")
     d["gap_pct"] = 100 * (best - d["value"]) / best
-    fig, axes = plt.subplots(2, 2, figsize=(8.2, 7.2), sharex=True)
+    fig, axes = plt.subplots(2, 2, figsize=(8.2, 7.6), sharex=True)
     for j, c in enumerate(["UC", "SC"]):
         for m in ["DP", "MILP", "GREEDY", "GA", "GA-QL-T"]:
             s = d[(d["class"] == c) & (d.method == m)].groupby("n")[["time", "gap_pct"]].mean()
             if len(s) == 0:
                 continue
-            axes[0, j].plot(s.index, s["time"], "o-", color=COLORS[m], lw=2, ms=6, label=LABELS[m])
-            axes[1, j].plot(s.index, s["gap_pct"], "o-", color=COLORS[m], lw=2, ms=6)
+            col = {"DP": "#2b2b29", "MILP": "#9a9893"}.get(m, COLORS[m])
+            mk = {"DP": "D", "MILP": "P", "GREEDY": "s", "GA": "o", "GA-QL-T": "*"}[m]
+            axes[0, j].plot(s.index, s["time"], marker=mk, ls="-", color=col, lw=1.6, ms=8, alpha=0.85, label=LABELS[m])
+            axes[1, j].plot(s.index, s["gap_pct"], marker=mk, ls="-", color=col, lw=1.6, ms=8, alpha=0.85)
         axes[0, j].set_xscale("log"); axes[0, j].set_yscale("log")
         axes[0, j].set_title(f"classe {c}")
+        axes[1, j].set_title(f"classe {c}")
         axes[1, j].set_yscale("symlog", linthresh=0.001)
         axes[1, j].set_ylim(bottom=0)
-        axes[1, j].set_xlabel("nombre d'objets n (échelle log)")
-    axes[0, 0].set_ylabel("temps (s, log)")
-    axes[1, 0].set_ylabel("écart au meilleur (%)")
+        for i in range(2):
+            axes[i, j].set_xlabel("nombre d'objets n (échelle log)")
+            axes[i, j].tick_params(labelbottom=True)
+        axes[0, j].set_ylabel("temps (s, log)")
+        axes[1, j].set_ylabel("écart au meilleur (%)")
     h, l = axes[0, 0].get_legend_handles_labels()
     fig.legend(h, l, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.08))
     fig.suptitle("Passage à l'échelle : temps et qualité selon la taille (C ≈ n·R/4)", x=0.01, ha="left")

@@ -128,7 +128,7 @@ def attach_reference(df_runs: pd.DataFrame, df_ref: pd.DataFrame) -> pd.DataFram
     refs = {}
     for inst in ref.index:
         cands = [ref.loc[inst].get("optimum_file"), ref.loc[inst].get("dp"), ref.loc[inst].get("milp"),
-                 best_run.get(inst, np.nan)]
+                 ref.loc[inst].get("certifie"), best_run.get(inst, np.nan)]
         cands = [c for c in cands if c is not None and not pd.isna(c)]
         refs[inst] = max(cands)
     df = df_runs.copy()

@@ -6,8 +6,9 @@ Apprentissage hors ligne d'une Q-table (« méta-apprentissage » de la stratég
 Un seul agent Q-learning pilote successivement l'AG sur un ensemble d'instances d'entraînement
 (plusieurs épisodes par instance). La Q-table est conservée d'un épisode à l'autre et
 l'exploration ε décroît sur l'ensemble de l'entraînement. La Q-table finale est ensuite
-réutilisée telle quelle sur de nouvelles instances (éventuellement hors distribution) :
-c'est le contrôleur « GA-QL-T » (transfert).
+réutilisée, comme point de départ de chaque exécution, sur de nouvelles instances (éventuellement hors
+distribution) : c'est le contrôleur « GA-QL-T » (transfert). L'agent continue de l'ajuster pendant chaque
+exécution (learn=True) ; la table enregistrée n'est jamais modifiée.
 """
 from __future__ import annotations
 

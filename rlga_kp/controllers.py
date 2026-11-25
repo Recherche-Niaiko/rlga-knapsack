@@ -167,6 +167,8 @@ def make_controller(key: str, **kw) -> Controller:
         return UCBController()
     if key == "GA-QL":
         return QLearningController(**kw)
+    if key.startswith("GA-QL-") and key not in ("GA-QL-T", "GA-QL-Tphi"):
+        return QLearningController(name=key, **kw)   # variantes d'hyperparamètres (exp. 0)
     if key == "GA-QL-T":
         return QLearningController.load(kw.pop("qtable"), eps_start=0.05, eps_end=0.05,
                                         name="AG + Q-learning (pré-entraîné)", **kw)
