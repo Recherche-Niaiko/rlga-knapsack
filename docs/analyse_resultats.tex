@@ -70,8 +70,8 @@
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \usepackage[style=apa]{biblatex}
-\addbibresource{../../02_ETAT_DE_L_ART_FINAL/references.bib}
-\usepackage{etoolbox,caption}\captionsetup{font=small,labelfont=bf,labelsep=endash}\captionsetup[table]{position=top}\AtBeginEnvironment{longtable}{\small}\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+\addbibresource{02_ETAT_DE_L_ART_FINAL/references.bib}
+\usepackage{etoolbox,caption,placeins}\captionsetup{font=small,labelfont=bf,labelsep=endash}\captionsetup[table]{position=top}\AtBeginEnvironment{longtable}{\small}\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
 \usepackage{bookmark}
 \IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
 \urlstyle{same}
@@ -171,9 +171,11 @@ décrite par \textcite{eiben_1999} :
 \tightlist
 \item
   \textbf{Tous les contrôleurs adaptatifs} (aléatoire, UCB1, QL en
-  ligne) divisent par ≈ 4 l'écart de l'AG standard sur SC/ASC, mais le
-  \textbf{QL en ligne ne dépasse pas la sélection aléatoire} (écart
-  moyen 0,0182 \% contre 0,0158 \%).
+  ligne) réduisent nettement l'écart de l'AG standard (0,0647 \%) sur
+  SC/ASC ; le \textbf{QL en ligne} a l'écart moyen le plus faible
+  (0,0113 \% contre 0,0158 \% pour l'aléatoire), mais \textbf{sans
+  différence significative} sur ces 6 instances (p Wilcoxon = 0,31 ; p
+  Holm = 0,50) : les campagnes de test tranchent.
 \item
   Parmi les \textbf{9 configurations fixes}, \textbf{UX + BF3} est de
   loin la meilleure (SC : 0,0000 \% ; ASC : 0,0073 \%) et 1P + BF1 (l'AG
@@ -185,13 +187,14 @@ décrite par \textcite{eiben_1999} :
 \item
   Choix de la \textbf{récompense} (Q-table entraînée sur UC/WC/SS puis
   testée) : l'amélioration relative seule (R1) donne la meilleure
-  politique (SC 0,0000 \%, ASC 0,0149 \%) ; l'ajout du taux de succès
-  des descendants (SC 0,0237 \%) ou d'une pénalité de diversité (SC
-  0,0395 \%) la dégrade. → \textbf{R1 retenue}. Ce résultat est cohérent
-  avec les récompenses fondées sur l'amélioration de la qualité, les
-  plus fréquentes dans les revues sur l'apprentissage par renforcement
-  au service des algorithmes évolutionnaires
-  \autocite{song_reinforcement_2023,li_bridging_2025}.
+  politique (SC 0,0000 \%, ASC 0,0125 \%) ; l'ajout du taux de succès
+  des descendants (SC 0,0316 \%, ASC 0,0353 \%) ou d'une pénalité de
+  diversité (SC 0,0368 \%, ASC 0,0436 \%) la dégrade (exécution de
+  contrôle \texttt{experiments/exp0\_recompenses.py}). → \textbf{R1
+  retenue}. Ce résultat est cohérent avec les récompenses fondées sur
+  l'amélioration de la qualité, les plus fréquentes dans les revues sur
+  l'apprentissage par renforcement au service des algorithmes
+  évolutionnaires \autocite{song_reinforcement_2023,li_bridging_2025}.
 \end{enumerate}
 
 \section{E1 --- KP 0/1 générés (54 instances × 7 variantes × 10
@@ -582,7 +585,9 @@ Ce jeu, issu de l'OR-Library
 \textbf{transfert inter-problèmes} : la Q-table Q\_OOD, apprise sur le
 KP 0/1, est appliquée \textbf{sans modification} au MKP (\(m\) = 5 ou 10
 contraintes). Référence : optimum SAC-94 (\emph{weing}) ou meilleure
-valeur connue (PLNE 60 s ou meilleure exécution).
+valeur connue (PLNE 60 s ou meilleure exécution) ; pour les 20 instances
+non prouvées optimales en 60 s, optimum certifié par une PLNE d'une
+heure (campagne E3-bis).
 
 \textbf{Tableau 4 --- Écart moyen à la référence (\%)} :
 
@@ -623,14 +628,14 @@ Glouton
 \endlastfoot
 OR5x100 (30) & 0,252 & 0,164 & 0,161 & 0,173 & 0,159 & \textbf{0,127} &
 0,000 & 3,56 \\
-OR10x100 (10) & 0,808 & 0,578 & 0,588 & 0,606 & 0,629 & \textbf{0,526} &
-0,037 & 7,43 \\
-OR5x250 (10) & 0,345 & 0,229 & 0,224 & 0,230 & 0,211 & \textbf{0,184} &
-0,015 & 4,39 \\
+OR10x100 (10) & 0,895 & 0,666 & 0,676 & 0,694 & 0,717 & \textbf{0,614} &
+0,125 & 7,51 \\
+OR5x250 (10) & 0,399 & 0,283 & 0,278 & 0,284 & 0,266 & \textbf{0,239} &
+0,070 & 4,45 \\
 SAC-94 \emph{weing} (8) & 0,041 & \textbf{0,025} & 0,036 & 0,043 & 0,062
 & \textbf{0,025} & 0,000 & 2,11 \\
-\textbf{Moyenne} & 0,335 & 0,228 & 0,228 & 0,240 & 0,236 &
-\textbf{0,191} & --- & --- \\
+\textbf{Moyenne} & 0,359 & 0,252 & 0,252 & 0,264 & 0,260 &
+\textbf{0,216} & --- & --- \\
 Rang moyen (Friedman) & 5,55 & 3,36 & 3,17 & 3,69 & 3,29 & \textbf{1,93}
 & --- & --- \\
 \end{longtable}
@@ -649,8 +654,8 @@ par exécution d'AG : ≈ 1,9 s.
   \textbf{Le transfert inter-problèmes n'apporte pas de gain
   supplémentaire} : QL pré-entraîné, aléatoire, UCB1 et QL en ligne ne
   se distinguent pas (p Holm ≥ 0,41 ; seul UCB1 est très légèrement
-  meilleur que le QL en ligne, p = 0,037). La politique apprise sur le
-  KP 0/1 conserve la diversification mais ne capture pas la structure
+  meilleur que le QL en ligne, p Holm = 0,038). La politique apprise sur
+  le KP 0/1 conserve la diversification mais ne capture pas la structure
   multi-contraintes, que les travaux dédiés au MKP intègrent
   explicitement dans l'état ou dans les caractéristiques de l'instance
   \autocite{bushaj_k-means_2024,rezoug_application_2022,cacchiani_knapsack_2022}.
@@ -661,10 +666,12 @@ par exécution d'AG : ≈ 1,9 s.
 \item
   \textbf{Méthodes exactes} : la PLNE (HiGHS) prouve l'optimalité sur 38
   instances et atteint sa limite de 60 s sur 20 (9 OR10x100, 10 OR5x250,
-  1 OR5x100), avec un écart résiduel de 0,015 à 0,037 \%. À ces tailles,
-  \textbf{la PLNE en 60 s reste nettement meilleure que l'AG en ≈ 2 s} ;
-  l'AG offre un compromis qualité/temps (0,2 \% en 2 s) et le
-  \textbf{glouton} est très médiocre en multidimensionnel (2 à 7 \%).
+  1 OR5x100), dont l'optimalité a ensuite été prouvée par une exécution
+  d'une heure (43 à 3 412 s) ; mesuré à cet optimum, l'écart de la PLNE
+  en 60 s est de 0,125 \% (OR10x100) et 0,070 \% (OR5x250). À ces
+  tailles, \textbf{la PLNE en 60 s reste nettement meilleure que l'AG en
+  ≈ 2 s} ; l'AG offre un compromis qualité/temps (0,2 \% en 2 s) et le
+  \textbf{glouton} est très médiocre en multidimensionnel (2 à 8 \%).
 \end{itemize}
 
 \textbf{Figures associées} : \texttt{fig03\_e3\_ecart\_par\_classe},

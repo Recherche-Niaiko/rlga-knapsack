@@ -25,9 +25,9 @@ Les résultats sont regroupés par campagne ; chaque figure porte un numéro sta
 
 Réalisée sur 6 instances (SC, ASC, UC ; n = 500 ; graines 900+), selon la démarche de réglage des paramètres des algorithmes évolutionnaires décrite par @eiben_1999 :
 
-1. **Tous les contrôleurs adaptatifs** (aléatoire, UCB1, QL en ligne) divisent par ≈ 4 l'écart de l'AG standard sur SC/ASC, mais le **QL en ligne ne dépasse pas la sélection aléatoire** (écart moyen 0,0182 % contre 0,0158 %).
+1. **Tous les contrôleurs adaptatifs** (aléatoire, UCB1, QL en ligne) réduisent nettement l'écart de l'AG standard (0,0647 %) sur SC/ASC ; le **QL en ligne** a l'écart moyen le plus faible (0,0113 % contre 0,0158 % pour l'aléatoire), mais **sans différence significative** sur ces 6 instances (p Wilcoxon = 0,31 ; p Holm = 0,50) : les campagnes de test tranchent.
 2. Parmi les **9 configurations fixes**, **UX + BF3** est de loin la meilleure (SC : 0,0000 % ; ASC : 0,0073 %) et 1P + BF1 (l'AG standard) la pire (SC : 0,1105 %) — un facteur > 10 : **le choix des opérateurs compte**, et il existe donc une marge pour l'apprentissage, ce qui est la prémisse de la sélection adaptative d'opérateurs [@dacosta_2008; @karimi-mamaghan_machine_2022].
-3. Choix de la **récompense** (Q-table entraînée sur UC/WC/SS puis testée) : l'amélioration relative seule (R1) donne la meilleure politique (SC 0,0000 %, ASC 0,0149 %) ; l'ajout du taux de succès des descendants (SC 0,0237 %) ou d'une pénalité de diversité (SC 0,0395 %) la dégrade. → **R1 retenue**. Ce résultat est cohérent avec les récompenses fondées sur l'amélioration de la qualité, les plus fréquentes dans les revues sur l'apprentissage par renforcement au service des algorithmes évolutionnaires [@song_reinforcement_2023; @li_bridging_2025].
+3. Choix de la **récompense** (Q-table entraînée sur UC/WC/SS puis testée) : l'amélioration relative seule (R1) donne la meilleure politique (SC 0,0000 %, ASC 0,0125 %) ; l'ajout du taux de succès des descendants (SC 0,0316 %, ASC 0,0353 %) ou d'une pénalité de diversité (SC 0,0368 %, ASC 0,0436 %) la dégrade (exécution de contrôle `experiments/exp0_recompenses.py`). → **R1 retenue**. Ce résultat est cohérent avec les récompenses fondées sur l'amélioration de la qualité, les plus fréquentes dans les revues sur l'apprentissage par renforcement au service des algorithmes évolutionnaires [@song_reinforcement_2023; @li_bridging_2025].
 
 # E1 — KP 0/1 générés (54 instances × 7 variantes × 10 exécutions)
 
@@ -128,24 +128,24 @@ Ces cas reprennent des applications classiques du sac à dos : sélection de pro
 
 # E3 — Sac à dos multidimensionnel, OR-Library (58 instances × 6 variantes × 10 exécutions)
 
-Ce jeu, issu de l'OR-Library [@beasley_orlib_1990; @chu_beasley_1998], teste le **transfert inter-problèmes** : la Q-table Q_OOD, apprise sur le KP 0/1, est appliquée **sans modification** au MKP ($m$ = 5 ou 10 contraintes). Référence : optimum SAC-94 (*weing*) ou meilleure valeur connue (PLNE 60 s ou meilleure exécution).
+Ce jeu, issu de l'OR-Library [@beasley_orlib_1990; @chu_beasley_1998], teste le **transfert inter-problèmes** : la Q-table Q_OOD, apprise sur le KP 0/1, est appliquée **sans modification** au MKP ($m$ = 5 ou 10 contraintes). Référence : optimum SAC-94 (*weing*) ou meilleure valeur connue (PLNE 60 s ou meilleure exécution) ; pour les 20 instances non prouvées optimales en 60 s, optimum certifié par une PLNE d'une heure (campagne E3-bis).
 
 **Tableau 4 — Écart moyen à la référence (%)** :
 
 | Sous-ensemble | AG standard | Aléatoire | UCB1 | QL en ligne | QL pré-entraîné | Oracle fixe | PLNE 60 s | Glouton |
 |---|---|---|---|---|---|---|---|---|
 | OR5x100 (30) | 0,252 | 0,164 | 0,161 | 0,173 | 0,159 | **0,127** | 0,000 | 3,56 |
-| OR10x100 (10) | 0,808 | 0,578 | 0,588 | 0,606 | 0,629 | **0,526** | 0,037 | 7,43 |
-| OR5x250 (10) | 0,345 | 0,229 | 0,224 | 0,230 | 0,211 | **0,184** | 0,015 | 4,39 |
+| OR10x100 (10) | 0,895 | 0,666 | 0,676 | 0,694 | 0,717 | **0,614** | 0,125 | 7,51 |
+| OR5x250 (10) | 0,399 | 0,283 | 0,278 | 0,284 | 0,266 | **0,239** | 0,070 | 4,45 |
 | SAC-94 *weing* (8) | 0,041 | **0,025** | 0,036 | 0,043 | 0,062 | **0,025** | 0,000 | 2,11 |
-| **Moyenne** | 0,335 | 0,228 | 0,228 | 0,240 | 0,236 | **0,191** | — | — |
+| **Moyenne** | 0,359 | 0,252 | 0,252 | 0,264 | 0,260 | **0,216** | — | — |
 | Rang moyen (Friedman) | 5,55 | 3,36 | 3,17 | 3,69 | 3,29 | **1,93** | — | — |
 
 Friedman : χ² = 128,2, p = 5,7·10⁻²⁶ (N = 58, CD = 0,99). Temps moyen par exécution d'AG : ≈ 1,9 s.
 
 - **H1 confirmée sur le MKP** : toutes les variantes adaptatives battent l'AG standard (QL pré-entraîné : p Holm < 10⁻⁵, 28/30/0 ; QL en ligne : 22/36/0).
-- **Le transfert inter-problèmes n'apporte pas de gain supplémentaire** : QL pré-entraîné, aléatoire, UCB1 et QL en ligne ne se distinguent pas (p Holm ≥ 0,41 ; seul UCB1 est très légèrement meilleur que le QL en ligne, p = 0,037). La politique apprise sur le KP 0/1 conserve la diversification mais ne capture pas la structure multi-contraintes, que les travaux dédiés au MKP intègrent explicitement dans l'état ou dans les caractéristiques de l'instance [@bushaj_k-means_2024; @rezoug_application_2022; @cacchiani_knapsack_2022]. L'**oracle** (UX + BF3) reste significativement meilleur (0/51/7) : le croisement uniforme est pertinent pour le MKP, mais la politique transférée l'utilise moins systématiquement (en phase intermédiaire notamment).
-- **Méthodes exactes** : la PLNE (HiGHS) prouve l'optimalité sur 38 instances et atteint sa limite de 60 s sur 20 (9 OR10x100, 10 OR5x250, 1 OR5x100), avec un écart résiduel de 0,015 à 0,037 %. À ces tailles, **la PLNE en 60 s reste nettement meilleure que l'AG en ≈ 2 s** ; l'AG offre un compromis qualité/temps (0,2 % en 2 s) et le **glouton** est très médiocre en multidimensionnel (2 à 7 %).
+- **Le transfert inter-problèmes n'apporte pas de gain supplémentaire** : QL pré-entraîné, aléatoire, UCB1 et QL en ligne ne se distinguent pas (p Holm ≥ 0,41 ; seul UCB1 est très légèrement meilleur que le QL en ligne, p Holm = 0,038). La politique apprise sur le KP 0/1 conserve la diversification mais ne capture pas la structure multi-contraintes, que les travaux dédiés au MKP intègrent explicitement dans l'état ou dans les caractéristiques de l'instance [@bushaj_k-means_2024; @rezoug_application_2022; @cacchiani_knapsack_2022]. L'**oracle** (UX + BF3) reste significativement meilleur (0/51/7) : le croisement uniforme est pertinent pour le MKP, mais la politique transférée l'utilise moins systématiquement (en phase intermédiaire notamment).
+- **Méthodes exactes** : la PLNE (HiGHS) prouve l'optimalité sur 38 instances et atteint sa limite de 60 s sur 20 (9 OR10x100, 10 OR5x250, 1 OR5x100), dont l'optimalité a ensuite été prouvée par une exécution d'une heure (43 à 3 412 s) ; mesuré à cet optimum, l'écart de la PLNE en 60 s est de 0,125 % (OR10x100) et 0,070 % (OR5x250). À ces tailles, **la PLNE en 60 s reste nettement meilleure que l'AG en ≈ 2 s** ; l'AG offre un compromis qualité/temps (0,2 % en 2 s) et le **glouton** est très médiocre en multidimensionnel (2 à 8 %).
 
 **Figures associées** : `fig03_e3_ecart_par_classe`, `fig03_e3_rangs_friedman`, `fig03_e3_succes_echecs`, `fig03_e3_qualite_temps`.
 

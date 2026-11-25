@@ -1,4 +1,4 @@
-**Rangs moyens (Friedman χ²=130.15, p=1.20e-25, N=54, CD Nemenyi=1.23) — e1_kp01_generes**
+**Rangs moyens (Friedman χ²=130.15, p=1.20e-25, N=54, DC Nemenyi=1.23) — e1_kp01_generes**
 
 | method                          |   rang moyen |
 |:--------------------------------|-------------:|

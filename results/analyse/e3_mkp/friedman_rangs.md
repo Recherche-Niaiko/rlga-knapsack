@@ -1,4 +1,4 @@
-**Rangs moyens (Friedman χ²=128.23, p=5.66e-26, N=58, CD Nemenyi=0.99) — e3_mkp**
+**Rangs moyens (Friedman χ²=128.23, p=5.66e-26, N=58, DC Nemenyi=0.99) — e3_mkp**
 
 | method                          |   rang moyen |
 |:--------------------------------|-------------:|

@@ -1,8 +1,8 @@
-**Rangs moyens (Friedman χ²=9.65, p=2.17e-02, N=6, CD Nemenyi=1.91) — exp0_pilot**
+**Rangs moyens (Friedman χ²=10.76, p=1.31e-02, N=6, CD Nemenyi=1.91) — exp0_pilot**
 
 | method             |   rang moyen |
 |:-------------------|-------------:|
-| AG + UCB1          |         1.67 |
-| AG op. aléatoires  |         1.92 |
-| AG + QL (en ligne) |         2.75 |
-| AG standard        |         3.67 |
+| AG + QL (en ligne) |         1.50 |
+| AG + UCB1          |         2.17 |
+| AG op. aléatoires  |         2.50 |
+| AG standard        |         3.83 |

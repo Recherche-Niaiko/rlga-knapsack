@@ -2,6 +2,14 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numérotation : [SemVer](https://semver.org/lang/fr/) (MAJEUR.MINEUR.CORRECTIF).
 
+## [Non publié]
+### Ajouté
+- Scripts de reproduction : `experiments/e3_bis.py`, `experiments/e3_certifier.py`, `experiments/exp0_recompenses.py`, `experiments/exp0_configs_fixes.py` ; dossier `reproduction/` (étapes versionnées, manifeste des résultats du mémoire, orchestrateur `reproduire.py`) ; document `REPRODUCTION.md`.
+### Modifié
+- E3 : écarts recalculés avec les optimums certifiés de la campagne E3-bis « longue » (aucune exécution de l'algorithme génétique relancée ; anciens fichiers conservés en `*_v1.0.1.csv`).
+- Pilote de calibration : résultats relancés avec le code actuel (déterministe) ; anciens résultats conservés dans `results/exp0_pilot_v1.0.1/`.
+- Choix de la récompense : valeurs recalculées (R1 = 0,0000 / 0,0125 sur SC / ASC ; R2 = 0,0316 / 0,0353 ; R3 = 0,0368 / 0,0436).
+
 ## [1.0.1] — 2026-09-19
 ### Modifié
 - Lien vers le code source cliquable dans le pied de page et la page « À propos » (phrases d'un seul paragraphe).
