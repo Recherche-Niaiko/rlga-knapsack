@@ -24,7 +24,7 @@ import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import taipy as tp  # noqa: E402
 from taipy import Config  # noqa: E402
-from taipy.gui import Gui, Markdown, get_state_id, invoke_long_callback, navigate, notify  # noqa: E402
+from taipy.gui import Gui, Html, Markdown, get_state_id, invoke_long_callback, navigate, notify  # noqa: E402
 
 import backend as B  # noqa: E402
 import ressources as RS  # noqa: E402
@@ -43,9 +43,9 @@ if os.path.exists(_vf):
     with open(_vf) as _f:
         VERSION = _f.read().strip()
 # Lignes contenant le lien cliquable vers le code (texte en mode Markdown, en un seul paragraphe)
-PIED_TXT = (f"RALAIVAO Niaiko Michaël — École Nationale d'Informatique, Université de Fianarantsoa — Laboratoire LIMAD, "
-            f"équipe GLoRIA — version {VERSION} — code source : [{GITHUB_URL}]({GITHUB_URL})")
-CODE_TXT = f"Code, données et résultats : [{GITHUB_URL}]({GITHUB_URL}) — version déployée : {VERSION}."
+PIED_TXT = (f"RALAIVAO Niaiko Michaël · École Nationale d'Informatique · Université de Fianarantsoa · Laboratoire LIMAD, "
+            f"équipe GLoRIA · version {VERSION} · code source : [{GITHUB_URL}]({GITHUB_URL})")
+CODE_TXT = f"Code, données et résultats : [{GITHUB_URL}]({GITHUB_URL}) · version déployée : {VERSION}."
 
 COLORS = {"GA-QL-T": "#2a78d6", "GA-RAND": "#eb6834", "GA-QL": "#1baf7a", "GA-UCB": "#eda100",
           "GA": "#e34948", "GREEDY": "#008300", "DP": "#6b6a66", "MILP": "#8a8984"}
@@ -57,7 +57,7 @@ FONT = "Montserrat, sans-serif"
 def fr(x: float, nd: int = 4) -> str:
     """Nombre au format français (virgule décimale, espace des milliers)."""
     if x is None or pd.isna(x):
-        return "—"
+        return "n.d."
     return f"{x:,.{nd}f}".replace(",", " ").replace(".", ",")
 
 
@@ -76,7 +76,7 @@ def neutral_layout(fig: go.Figure, height: int = 420, **kw) -> go.Figure:
 # ════════════════════════════════════════════════════════════════════════════
 #  Navigation (barre horizontale ; tiroir sur mobile)
 # ════════════════════════════════════════════════════════════════════════════
-PAGES = [("accueil", "Accueil"), ("instance", "Instance"), ("comparaison", "Comparaison"),
+PAGES = [("accueil", "Accueil"), ("comprendre", "Comprendre l'algorithme"), ("instance", "Instance"), ("comparaison", "Comparaison"),
          ("politique", "Politique apprise"), ("resultats", "Résultats"), ("cas_usage", "Cas d'usage"),
          ("hypotheses", "Hypothèses"), ("scenarios", "Scénarios"), ("a_propos", "À propos")]
 nav_lov = [(f"/{pid}", label) for pid, label in PAGES]
@@ -234,9 +234,9 @@ RES_COLS = ["code", "méthode", "valeur moyenne", "meilleure valeur", "écart mo
 res_table = pd.DataFrame(columns=RES_COLS)
 res_best = {}
 has_results = False
-best_method = "—"
-best_gap_txt = "—"
-ref_value_txt = "—"
+best_method = "n.d."
+best_gap_txt = "n.d."
+ref_value_txt = "n.d."
 vue = "Convergence"
 vues = ["Convergence", "Opérateurs choisis", "Tableau détaillé"]
 conv_fig = neutral_layout(go.Figure())
@@ -263,6 +263,11 @@ d_rand_txt, d_ql_txt, d_qlt_txt = (f"{fr(v - kpi_std)} point par rapport à l'AG
                                    for v in (kpi_rand, kpi_ql, kpi_qlt))
 
 
+def sombre(chemin):
+    """Variante pour le thème sombre d'une figure PNG (experiments/variantes_sombres.py)."""
+    return os.path.join(os.path.dirname(chemin), "sombre", os.path.basename(chemin))
+
+
 def figures_of(camp_label):
     tag = camp_label.split(" ")[0]
     return [FIGURES[f][1] for f in FIGURES
@@ -273,6 +278,7 @@ FIG_BY_TITLE = {v[1]: k for k, v in FIGURES.items()}
 fig_titles = figures_of(campaign)
 fig_title = fig_titles[0] if fig_titles else ""
 fig_path = os.path.join(FIG_DIR, FIG_BY_TITLE.get(fig_title, "") + ".png")
+fig_path_s = sombre(fig_path)
 fig_interp = FIGURES[FIG_BY_TITLE[fig_title]][2] if fig_title else ""
 
 cases = B.list_files("Cas d'usage réel")
@@ -288,15 +294,17 @@ case_selection = case_items.iloc[0:0].copy()
 case_summary = ""
 case_done = False
 case_n_sel = 0
-case_value_txt = "—"
+case_value_txt = "n.d."
 case_winners = ""
 
 doc_resultats = os.path.join(DOCS, "analyse_resultats.pdf")
 doc_discussion = os.path.join(DOCS, "discussion.pdf")
 img_boucle = os.path.join(FIG_DIR, "fig08_boucle_rl_ag.png")
 img_archi = os.path.join(APP, "assets", "architecture_plateforme.png")
+img_archi_sombre = os.path.join(APP, "assets", "architecture_plateforme_sombre.png")   # variante pour le thème sombre (affichage commuté par le CSS)
 img_politique = os.path.join(FIG_DIR, "fig04_politique_actions.png")
 img_training = os.path.join(FIG_DIR, "fig06_entrainement_Q_OOD.png")
+img_boucle_s, img_politique_s, img_training_s = sombre(img_boucle), sombre(img_politique), sombre(img_training)
 logo_eni = os.path.join(APP, "assets", "logos", "logo_eni.png")
 logo_limad = os.path.join(APP, "assets", "logos", "logo_limad.png")
 logo_gloria = os.path.join(APP, "assets", "logos", "logo_gloria.jpeg")
@@ -344,7 +352,7 @@ q_fig = qtable_fig(qtable)
 
 
 # ════════════════════════════════════════════════════════════════════════════
-#  Callbacks — instance et comparaison
+#  Callbacks : instance et comparaison
 # ════════════════════════════════════════════════════════════════════════════
 
 def _params(state) -> dict:
@@ -469,7 +477,7 @@ def on_action_method(state):
 
 
 # ════════════════════════════════════════════════════════════════════════════
-#  Callbacks — résultats et cas d'usage
+#  Callbacks : résultats et cas d'usage
 # ════════════════════════════════════════════════════════════════════════════
 
 def on_campaign(state):
@@ -490,6 +498,7 @@ def on_campaign(state):
 def on_figure(state):
     fid = FIG_BY_TITLE.get(state.fig_title, "")
     state.fig_path = os.path.join(FIG_DIR, fid + ".png")
+    state.fig_path_s = sombre(state.fig_path)
     state.fig_interp = FIGURES[fid][2] if fid else ""
 
 
@@ -542,7 +551,7 @@ def _case_status(state, status, result=None):
             for c, cap, u in zip(meta["weight_columns"], meta["capacities"], meta["unites"])]
     names = ", ".join(winners["méthode"])
     state.case_winners = names
-    state.case_summary = (f"Meilleure valeur atteinte par : **{names}**. Solution affichée : {best['méthode']} — "
+    state.case_summary = (f"Meilleure valeur atteinte par : **{names}**. Solution affichée : {best['méthode']}, "
                           f"{len(sel)} objets retenus ; ressources utilisées : {' ; '.join(used)}.")
     state.case_done = True
     notify(state, "success", "Cas d'usage résolu.")
@@ -561,7 +570,7 @@ def solve_case(state):
 
 
 # ════════════════════════════════════════════════════════════════════════════
-#  Callbacks — vérification des hypothèses H1 à H4 sur un cas réel
+#  Callbacks : vérification des hypothèses H1 à H4 sur un cas réel
 # ════════════════════════════════════════════════════════════════════════════
 CURRENT = "Instance courante (page « Instance »)"
 hyp_cases = cases + [CURRENT]
@@ -657,7 +666,7 @@ def _hyp_status(state, status, result=None):
                       "tests": format_table(d["tests"])[0].to_dict("records")} for h, d in details.items()}
     state.hyp_summary = pd.DataFrame([(h, d["verdict"], B.VERDICTS_MEMOIRE[h]) for h, d in details.items()],
                                      columns=HYP_SUM_COLS)
-    state.hyp_context = (f"Instance : {R_['name']} — n = {R_['n']} objets, m = {R_['m']} contrainte(s), "
+    state.hyp_context = (f"Instance : {R_['name']}, n = {R_['n']} objets, m = {R_['m']} contrainte(s), "
                          f"{R_['runs']} exécutions appariées (graines 0 à {R_['runs'] - 1}) par variante d'AG, "
                          f"valeur de référence {fr(R_['ref'], 2)}.")
     state.hyp_done = True
@@ -693,7 +702,7 @@ def go_hyp_from_case(state):
 
 
 # ════════════════════════════════════════════════════════════════════════════
-#  Callbacks — scénarios (interface en français, sans composants génériques)
+#  Callbacks : scénarios (interface en français, sans composants génériques)
 # ════════════════════════════════════════════════════════════════════════════
 
 def _scen_label(sc) -> str:
@@ -728,7 +737,7 @@ def _scen_summary_frame() -> pd.DataFrame:
     for s in sorted(tp.get_scenarios(), key=lambda s: s.creation_date, reverse=True):
         r = s.resultats.read() if s.resultats.is_ready_for_reading else None
         if r is None or len(r) == 0:
-            rows.append((s.name, f"{s.creation_date:%d/%m %H:%M}", "non exécuté", "—", np.nan))
+            rows.append((s.name, f"{s.creation_date:%d/%m %H:%M}", "non exécuté", "n.d.", np.nan))
             continue
         b = r.sort_values("écart moyen (%)").iloc[0]
         rows.append((s.name, f"{s.creation_date:%d/%m %H:%M}", "exécuté", b["méthode"],
@@ -797,7 +806,7 @@ def on_scenario(state):
         state.scen_conv_fig = (convergence_fig(conv) if conv is not None and len(conv.columns) > 1
                                else neutral_layout(go.Figure()))
         state.scen_ready = True
-        state.scen_state = f"Exécuté — dernière écriture des résultats : {sc.resultats.last_edit_date:%d/%m/%Y %H:%M}."
+        state.scen_state = f"Exécuté : dernière écriture des résultats : {sc.resultats.last_edit_date:%d/%m/%Y %H:%M}."
     else:
         state.scen_ready = False
         state.scen_state = "Non exécuté : cliquez sur « Exécuter le scénario »."
@@ -904,7 +913,7 @@ Ce site présente les travaux d'un mémoire de **Master Recherche en Informatiqu
 |>
 
 <|part|class_name=callout|
-**Réponse courte.** Oui, mais pas pour la raison attendue : appris *pendant* une exécution, le Q-learning ne fait pas mieux qu'un choix **aléatoire** des opérateurs — le gain vient de leur **diversité**. En revanche, un agent **pré-entraîné** sur des instances faciles, puis **transféré**, devient la meilleure méthode apprise sur le sac à dos 0/1.
+**Réponse courte.** Oui, mais pas pour la raison attendue : appris *pendant* une exécution, le Q-learning ne fait pas mieux qu'un choix **aléatoire** des opérateurs : le gain vient de leur **diversité**. En revanche, un agent **pré-entraîné** sur des instances faciles, puis **transféré**, devient la meilleure méthode apprise sur le sac à dos 0/1.
 |>
 
 ## Résultats clés
@@ -1075,7 +1084,7 @@ page_compare = Markdown("""
 <|part|class_name=card|
 <|Étape 1 · Instance|text|class_name=step|>
 
-<|{inst_title}|text|class_name=strong|> — <|{inst_n}|text|> objets, <|{inst_m}|text|> contrainte(s)
+<|{inst_title}|text|class_name=strong|> · <|{inst_n}|text|> objets, <|{inst_m}|text|> contrainte(s)
 
 <|Changer d'instance|button|on_action=go_instance|>
 
@@ -1165,7 +1174,7 @@ page_policy = Markdown("""
 # Politique apprise par l'agent
 
 <|part|class_name=callout|
-La Q-table a été apprise **hors ligne**, uniquement sur des instances **faciles** (classes UC, WC, SS ; 100 à 200 objets), puis appliquée telle quelle aux instances difficiles, plus grandes, et au sac à dos multidimensionnel.
+La Q-table a été apprise **hors ligne**, uniquement sur des instances **faciles** (classes UC, WC, SS ; 100 à 200 objets), puis réutilisée sur les instances difficiles, plus grandes, et sur le sac à dos multidimensionnel : elle sert de point de départ à chaque exécution, l'agent continuant de l'ajuster pendant celle-ci sans conserver ces ajustements d'une exécution à l'autre.
 |>
 
 <|part|class_name=card section|
@@ -1174,7 +1183,8 @@ La Q-table a été apprise **hors ligne**, uniquement sur des instances **facile
 À chaque génération, l'agent observe la **diversité** de la population, la **stagnation** du meilleur individu et l'**avancement** de la recherche (27 états), choisit l'un des **9 couples d'opérateurs**, puis reçoit comme récompense l'amélioration relative du meilleur individu.
 
 <|part|class_name=figure figure-medium|
-<|{img_boucle}|image|width=100%|>
+<|{img_boucle}|image|width=100%|class_name=img-clair|>
+<|{img_boucle_s}|image|width=100%|class_name=img-sombre|>
 |>
 |>
 
@@ -1184,7 +1194,8 @@ La Q-table a été apprise **hors ligne**, uniquement sur des instances **facile
 Fréquence des 9 couples d'opérateurs au début, au milieu et à la fin de la recherche, pour trois classes d'instances et trois contrôleurs.
 
 <|part|class_name=figure|
-<|{img_politique}|image|width=100%|>
+<|{img_politique}|image|width=100%|class_name=img-clair|>
+<|{img_politique_s}|image|width=100%|class_name=img-sombre|>
 |>
 
 <|part|class_name=interpretation|
@@ -1204,7 +1215,8 @@ Chaque ligne est un état (diversité · stagnation · avancement) ; la couleur 
 ## 4 · Dynamique de l'entraînement
 
 <|part|class_name=figure figure-medium|
-<|{img_training}|image|width=100%|>
+<|{img_training}|image|width=100%|class_name=img-clair|>
+<|{img_training_s}|image|width=100%|class_name=img-sombre|>
 |>
 
 <|part|class_name=interpretation|
@@ -1261,7 +1273,8 @@ page_results = Markdown("""
 <|{fig_title}|selector|lov={fig_titles}|dropdown|class_name=fullwidth|on_change=on_figure|>
 
 <|part|class_name=figure mt2|
-<|{fig_path}|image|width=100%|>
+<|{fig_path}|image|width=100%|class_name=img-clair|>
+<|{fig_path_s}|image|width=100%|class_name=img-sombre|>
 |>
 
 <|part|class_name=interpretation|
@@ -1335,7 +1348,7 @@ page_cases = Markdown("""
 
 <|Pourquoi la PLNE obtient-elle presque toujours la meilleure solution ?|expandable|expanded=False|class_name=mt2|
 <|part|class_name=body-text|
-La **PLNE** (programmation linéaire en nombres entiers, résolue par le solveur HiGHS par séparation et évaluation) est une méthode **exacte** : lorsqu'elle termine, elle **prouve** que sa solution est optimale. Les cas d'usage comptent de 120 à 400 objets et au plus 3 ressources ; à cette taille, le solveur trouve et prouve l'optimum en moins de 2 secondes. Aucune heuristique ne peut faire mieux que l'optimum : au mieux, elle l'égale — c'est le cas de l'AG sur le budget communal et, souvent, sur le portefeuille.
+La **PLNE** (programmation linéaire en nombres entiers, résolue par le solveur HiGHS par séparation et évaluation) est une méthode **exacte** : lorsqu'elle termine, elle **prouve** que sa solution est optimale. Les cas d'usage comptent de 120 à 400 objets et au plus 3 ressources ; à cette taille, le solveur trouve et prouve l'optimum en moins de 2 secondes. Aucune heuristique ne peut faire mieux que l'optimum : au mieux, elle l'égale : c'est le cas de l'AG sur le budget communal et, souvent, sur le portefeuille.
 
 Ce résultat est donc **attendu** et conforme aux conclusions du mémoire (hypothèse H4) : sur des sacs à dos de taille modérée, les méthodes exactes dominent. L'intérêt de l'AG piloté par apprentissage apparaît lorsque les méthodes exactes atteignent leurs limites : capacités gigantesques où la programmation dynamique est inapplicable et où la PLNE ne termine pas en 60 s (instances de Jooken et al., 2022, sur lesquelles tous les AG font mieux que la PLNE), très grandes tailles, contraintes non linéaires ou temps de réponse imposé. L'objectif de ces cas d'usage est de montrer la démarche et d'évaluer honnêtement l'écart des heuristiques à l'optimum, y compris l'échec du cas « machines virtuelles ».
 |>
@@ -1443,7 +1456,7 @@ Les verdicts apparaîtront ici : un tableau de synthèse pour H1 à H4, puis, po
 <|part|class_name=body-text|
 Chaque variante d'algorithme génétique est exécutée avec les mêmes graines ; les écarts sont donc **appariés** graine par graine. Le test de Wilcoxon unilatéral vérifie si la méthode cible obtient des écarts plus faibles que l'autre ; la colonne V/E/D compte les graines où la cible gagne, fait jeu égal ou perd.
 
-Un verdict obtenu sur **un seul cas** et quelques exécutions n'a pas la portée des campagnes du mémoire : il illustre l'hypothèse sur un problème concret et peut la contredire localement — c'est le cas du placement de machines virtuelles, où l'AG standard fait mieux que les variantes pilotées. Avec 5 exécutions, la plus petite valeur p atteignable est 0,03 ; au moins 8 exécutions sont conseillées.
+Un verdict obtenu sur **un seul cas** et quelques exécutions n'a pas la portée des campagnes du mémoire : il illustre l'hypothèse sur un problème concret et peut la contredire localement : c'est le cas du placement de machines virtuelles, où l'AG standard fait mieux que les variantes pilotées. Avec 5 exécutions, la plus petite valeur p atteignable est 0,03 ; au moins 8 exécutions sont conseillées.
 |>
 |>
 """)
@@ -1451,7 +1464,7 @@ Un verdict obtenu sur **un seul cas** et quelques exécutions n'a pas la portée
 page_scenarios = Markdown("""
 # Scénarios
 
-<|Un scénario enregistre une expérience complète — instance, méthodes et paramètres — pour l'exécuter à nouveau ou la comparer plus tard. Son exécution enchaîne deux tâches : construire l'instance, puis résoudre avec chaque méthode ; les résultats restent enregistrés avec le scénario.|text|class_name=lead|>
+<|Un scénario enregistre une expérience complète (instance, méthodes et paramètres) pour l'exécuter à nouveau ou la comparer plus tard. Son exécution enchaîne deux tâches : construire l'instance, puis résoudre avec chaque méthode ; les résultats restent enregistrés avec le scénario.|text|class_name=lead|>
 
 <|layout|columns=1 2|columns[mobile]=1|
 <|part|class_name=card|
@@ -1518,6 +1531,15 @@ page_scenarios = Markdown("""
 |>
 """)
 
+page_comprendre = Html("""
+<h1>Comprendre l'algorithme</h1>
+<div class="card">
+<p>Cette page déroule, sur un exemple de cinq objets, les étapes de l'algorithme génétique (codage, évaluation, sélection, croisement, mutation, élitisme), puis la manière dont l'agent de Q-learning choisit le couple d'opérateurs à chaque génération. Les calculs se font dans votre navigateur : rien n'est envoyé au serveur.</p>
+<iframe class="anim-frame" src="/assets/animation/algorithme_pas_a_pas.html" title="Animation pas à pas de l'algorithme génétique et du pilotage par Q-learning" loading="lazy"></iframe>
+<p>L'exemple est volontairement minuscule et fixe ; les expériences réelles portent sur des centaines d'objets (voir les pages Comparaison et Résultats).</p>
+</div>
+""")
+
 page_about = Markdown("""
 # À propos
 
@@ -1525,12 +1547,12 @@ page_about = Markdown("""
 <|part|class_name=card|
 ### Le projet
 
-**Intégration de l'apprentissage par renforcement dans l'algorithme génétique pour la résolution du problème de sac à dos complexe** — mémoire de Master Recherche en Informatique.
+**Intégration de l'apprentissage par renforcement dans l'algorithme génétique pour la résolution du problème de sac à dos complexe**, mémoire de Master Recherche en Informatique.
 
 - **Auteur** : RALAIVAO Niaiko Michaël
 - **Encadrement** : Pr MAHATODY Thomas ; Dr RABETAFIKA Louis Haja ; Dr RATOVONDRAHONA Alain Josué
 - **Établissement** : École Nationale d'Informatique, Université de Fianarantsoa
-- **Laboratoire** : LIMAD — équipe **GLoRIA** (Génie Logiciel et Recherche émergente en Intelligence Artificielle)
+- **Laboratoire** : LIMAD, équipe **GLoRIA** (Génie Logiciel et Recherche émergente en Intelligence Artificielle)
 
 ### Documents
 
@@ -1541,8 +1563,9 @@ page_about = Markdown("""
 <|part|class_name=card|
 ### Architecture
 
-<|part|class_name=figure|
-<|{img_archi}|image|width=100%|>
+<|part|class_name=figure figure-theme|
+<|{img_archi}|image|width=100%|class_name=img-clair|>
+<|{img_archi_sombre}|image|width=100%|class_name=img-sombre|>
 |>
 
 ### Code source et reproductibilité
@@ -1554,12 +1577,15 @@ Technologies : Python, NumPy, SciPy (solveur HiGHS), Pandas, Matplotlib et Plotl
 |>
 """)
 
-pages = {"/": root_md, "accueil": accueil, "instance": page_instance, "comparaison": page_compare,
+pages = {"/": root_md, "accueil": accueil, "comprendre": page_comprendre, "instance": page_instance, "comparaison": page_compare,
          "politique": page_policy, "resultats": page_results, "cas_usage": page_cases,
          "hypotheses": page_hypotheses, "scenarios": page_scenarios, "a_propos": page_about}
 
 stylekit = {"color_primary": "#1C5CAB", "color_secondary": "#1baf7a", "border_radius": 10,
             "font_family": FONT}
+
+# Thème sombre : bleu principal éclairci (le bleu #1C5CAB du thème clair n'atteint que 2:1 de contraste sur fond sombre)
+DARK_THEME = {"palette": {"primary": {"main": "#8CB8FF"}}}
 
 gui = Gui(pages=pages, css_file="assets/style.css")
 
@@ -1568,5 +1594,5 @@ if __name__ == "__main__":
     orchestrator.run()
     gui.run(title="RL-in-GA · Sac à dos", host=os.environ.get("HOST", "127.0.0.1"),
             port=int(os.environ.get("PORT", "5000")), dark_mode=os.environ.get("DARK_MODE", "0") == "1",
-            stylekit=stylekit, use_reloader=False, favicon="assets/icons/resultats.svg", watermark="",
+            stylekit=stylekit, dark_theme=DARK_THEME, use_reloader=False, favicon="assets/icons/resultats.svg", watermark="",
             run_browser=os.environ.get("NO_BROWSER") is None, debug=False)

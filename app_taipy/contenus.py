@@ -3,7 +3,7 @@
 """Textes de l'application : campagnes, figures (légende + interprétation), classes d'instances, cas d'usage."""
 
 CAMPAGNES = {
-    "E1 — KP générés": {
+    "E1 : KP générés": {
         "id": "e1_kp01_generes",
         "resume": ("54 instances du KP 0/1 générées selon six classes de Pisinger (UC, WC, SS, ISC, SC, ASC), "
                    "de 200 à 1 000 objets ; 7 variantes d'AG × 10 exécutions ; optimum prouvé par programmation dynamique."),
@@ -13,7 +13,7 @@ CAMPAGNES = {
         "kpis": [("AG standard", 0.0382), ("Opérateurs aléatoires", 0.0111), ("QL en ligne", 0.0111),
                  ("QL pré-entraîné", 0.0074)],
     },
-    "E2 — Instances de référence": {
+    "E2 : Instances de référence": {
         "id": "e2_kp01_benchmarks",
         "resume": ("31 instances de référence : 15 instances de Pisinger (classes 1 à 3, 100 à 2 000 objets) et "
                    "16 instances difficiles de Jooken et al. (2022), optimums connus."),
@@ -23,17 +23,17 @@ CAMPAGNES = {
         "kpis": [("AG standard", 0.0407), ("Opérateurs aléatoires", 0.0245), ("QL en ligne", 0.0259),
                  ("QL pré-entraîné", 0.0174)],
     },
-    "E3 — Sac à dos multidimensionnel": {
+    "E3 : Sac à dos multidimensionnel": {
         "id": "e3_mkp",
-        "resume": ("58 instances du MKP de l'OR-Library (OR5x100, OR10x100, OR5x250, SAC-94) ; la Q-table apprise "
+        "resume": ("58 instances du sac à dos multidimensionnel (PSDMd) de l'OR-Library (OR5x100, OR10x100, OR5x250, SAC-94) ; la Q-table apprise "
                    "sur le KP 0/1 est appliquée sans modification."),
         "message": ("Les variantes adaptatives battent nettement l'AG standard, mais le pré-entraînement n'apporte "
                     "aucun gain supplémentaire : le transfert d'un problème à un autre n'est pas établi. Le solveur "
-                    "PLNE (60 s) reste meilleur que l'AG (≈ 2 s)."),
-        "kpis": [("AG standard", 0.3346), ("Opérateurs aléatoires", 0.2275), ("QL en ligne", 0.2396),
-                 ("QL pré-entraîné", 0.2355)],
+                    "PLNE reste meilleur que l'AG, y compris à budget de temps égal (2 s, campagne E3-bis : 0,121 % contre 0,216 % pour l'oracle ; écarts calculés avec les optimums certifiés)."),
+        "kpis": [("AG standard", 0.3591), ("Opérateurs aléatoires", 0.2521), ("QL en ligne", 0.2641),
+                 ("QL pré-entraîné", 0.2601)],
     },
-    "E5 — Passage à l'échelle": {
+    "E5 : Passage à l'échelle": {
         "id": "e5_scalabilite",
         "resume": "Classes UC et SC, de 100 à 10 000 objets : temps de calcul et qualité de chaque méthode.",
         "message": ("La programmation dynamique devient hors de portée au-delà de 5 000 objets. Le QL pré-entraîné reste "
@@ -89,20 +89,21 @@ FIGURES = {
     "fig02_e2_convergence": ("E2", "Convergence sur trois instances de référence",
                              "Les courbes confirment la hiérarchie observée sur E1."),
     "fig02_e2_succes_echecs": ("E2", "Succès et échecs par instance",
-                               "Aucune perte du QL pré-entraîné face à l'AG standard."),
+                               "Face à l'AG standard, le QL pré-entraîné gagne 22 instances sur 31 et en perd 2, de très faible amplitude (< 0,01 point) ; "
+                               "l'échelle logarithmique symétrique rend ces petites différences visibles."),
     "fig02_e2_qualite_temps": ("E2", "Compromis qualité / temps",
                                "La PLNE reste la plus précise, mais n'aboutit pas sur 4 instances de Jooken."),
     "fig03_e3_ecart_par_classe": (
         "E3", "Écart moyen à la référence sur le sac à dos multidimensionnel",
         "Les variantes adaptatives battent l'AG standard dans chaque sous-ensemble ; le QL pré-entraîné n'est pas "
         "meilleur que l'aléatoire, et l'oracle garde l'avantage."),
-    "fig03_e3_rangs_friedman": ("E3", "Rangs moyens sur le MKP",
+    "fig03_e3_rangs_friedman": ("E3", "Rangs moyens sur le PSDMd",
                                 "L'oracle domine ; UCB1, QL pré-entraîné et aléatoire sont statistiquement à égalité."),
-    "fig03_e3_boites": ("E3", "Distribution des écarts sur le MKP",
-                        "Les écarts sont environ dix fois plus grands que sur le KP 0/1 : le MKP est plus difficile."),
-    "fig03_e3_succes_echecs": ("E3", "Succès et échecs par instance sur le MKP",
+    "fig03_e3_boites": ("E3", "Distribution des écarts sur le PSDMd",
+                        "Les écarts de l'AG standard sont environ dix fois plus grands que sur le KP 0/1 : le PSDMd est plus difficile."),
+    "fig03_e3_succes_echecs": ("E3", "Succès et échecs par instance sur le PSDMd",
                                "Face à l'AG standard, aucune perte ; face à l'oracle, uniquement des égalités ou des pertes."),
-    "fig03_e3_qualite_temps": ("E3", "Compromis qualité / temps sur le MKP",
+    "fig03_e3_qualite_temps": ("E3", "Compromis qualité / temps sur le PSDMd",
                                "Le solveur PLNE (60 s) reste nettement plus précis que l'AG (≈ 2 s) à ces tailles."),
     "fig07_scalabilite": (
         "E5", "Temps de calcul et qualité selon la taille (classes UC et SC)",

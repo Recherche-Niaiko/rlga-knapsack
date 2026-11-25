@@ -56,3 +56,14 @@ Version publiée dans `Recherche-Niaiko/rlga-knapsack` et présentée à la sout
 ### Ajouté
 - Paquet `rlga_kp` (instances, PD, PLNE HiGHS, glouton, AG vectorisé, contrôleurs fixe/aléatoire/UCB1/Q-learning, pré-entraînement).
 - Campagnes E0–E5, analyses statistiques et figures ; application Taipy initiale ; cas d'usage.
+
+### Correction (30/10/2026)
+- Champs numériques : suppression du double contour au focus (règle `:focus-visible` globale restreinte aux boutons, liens et onglets), retour à la hauteur et aux boutons +/− d'origine, retrait de la couleur de sélection personnalisée.
+
+### Lisibilité du thème sombre et typographie (30/10/2026)
+- Thème sombre : bleu principal éclairci (`#8CB8FF`, via `dark_theme` et le CSS) ; contraste de tous les textes mesuré à au moins 4,5:1 sur les neuf pages (contre 2:1 à 2,4:1 pour le bleu `#1C5CAB` et 1,7:1 pour les liens). Boutons pleins à texte sombre, bouton « Supprimer » en rouge clair.
+- Schéma d'architecture (page « À propos ») : variante sombre générée avec Mermaid (`assets/mermaid_sombre.json`, `architecture_plateforme_sombre.png`), affichée selon le thème.
+- Tirets cadratins retirés des textes de l'application (`:`, `,`, `·` ou parenthèses selon le cas ; valeurs absentes affichées « n.d. » ; noms de campagnes « E1 : KP générés »).
+
+### Figures en thème sombre (30/10/2026)
+- Variantes sombres des figures PNG (`experiments/variantes_sombres.py` → `results/figures/sombre/`) : luminosité inversée, teintes conservées ; affichage commuté par le thème. Carte de chaleur de la table Q inversée par CSS. Captures : notifications éphémères masquées.

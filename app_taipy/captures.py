@@ -40,12 +40,13 @@ with sync_playwright() as p:
             pg.wait_for_function("document.body.innerText.includes('Vérification terminée')", timeout=600000)
             time.sleep(3)
         if name == "scenarios":
-            if "Exécuté —" not in pg.evaluate("document.body.innerText"):
+            if "Exécuté :" not in pg.evaluate("document.body.innerText"):
                 pg.get_by_role("button", name="Nouveau scénario").click()
                 time.sleep(2)
                 pg.get_by_role("button", name="Exécuter le scénario").click()
-                pg.wait_for_function("document.body.innerText.includes('Exécuté —')", timeout=600000)
+                pg.wait_for_function("document.body.innerText.includes('Exécuté :')", timeout=600000)
                 time.sleep(3)
+        pg.add_style_tag(content=".MuiSnackbar-root { display: none !important; }")   # notifications éphémères masquées
         pg.screenshot(path=os.path.join(OUT, f"app_{name}{SUFFIX}.png"), full_page=full)
         print("capture", name)
     b.close()
