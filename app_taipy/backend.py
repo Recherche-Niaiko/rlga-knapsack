@@ -44,7 +44,7 @@ METHODS = {
     "GA-FIX-UX+BF3": "AG fixe UX + BF3 (oracle de la calibration)",
 }
 GA_KEYS = ["GA", "GA-RAND", "GA-UCB", "GA-QL", "GA-QL-T", "GA-FIX-UX+BF3"]
-SOURCES = ["Pisinger (générée)", "Benchmark instances_01_KP", "Jooken et al. (2022)", "MKP OR-Library", "Cas d'usage réel"]
+SOURCES = ["Pisinger (générée)", "Benchmark instances_01_KP", "Jooken et al. (2022)", "PSDMd OR-Library", "Cas d'usage réel"]
 CLASSES = ["UC", "WC", "SC", "ISC", "ASC", "SS"]
 
 
@@ -56,7 +56,7 @@ def list_files(source: str) -> list[str]:
             return [i.name for i in load_kp01_large_scale(max_n=2000)]
         if source == "Jooken et al. (2022)":
             return [i.name for i in load_jooken()]
-        if source == "MKP OR-Library":
+        if source == "PSDMd OR-Library":
             return [i.name for i in load_orlib_mkp("chubeas/OR5x100")[:10] + load_orlib_mkp("sac94/weing")]
         if source == "Cas d'usage réel":
             return sorted(f[:-4] for f in os.listdir(CASES)
@@ -87,7 +87,7 @@ def build_instance(params: dict) -> KPInstance:
         pool = load_kp01_large_scale(max_n=2000)
     elif src == "Jooken et al. (2022)":
         pool = load_jooken()
-    elif src == "MKP OR-Library":
+    elif src == "PSDMd OR-Library":
         pool = load_orlib_mkp("chubeas/OR5x100")[:10] + load_orlib_mkp("sac94/weing")
     else:
         return load_use_case(name)[0]
@@ -102,7 +102,7 @@ def describe(inst: KPInstance) -> pd.DataFrame:
     rows = [("Nom", inst.name), ("Famille / classe", f"{inst.family} / {inst.klass}"),
             ("Nombre d'objets n", inst.n), ("Nombre de contraintes m", inst.m),
             ("Capacité(s)", ", ".join(f"{c:,.0f}".replace(",", " ") for c in inst.capacities)),
-            ("Optimum connu", "—" if inst.optimum is None else f"{inst.optimum:,.0f}".replace(",", " ")),
+            ("Optimum connu", "n.d." if inst.optimum is None else f"{inst.optimum:,.0f}".replace(",", " ")),
             ("Serrage C / Σw", f"{f['tightness']:.3f}"), ("Corrélation profit-poids", f"{f['corr_vw']:.3f}"),
             ("Écart glouton / borne de Dantzig", f"{100 * f['greedy_gap_ub']:.3f} %"),
             ("PD applicable ?", dp_feasibility(inst)[1] if not dp_feasibility(inst)[0] else "oui")]
@@ -256,7 +256,7 @@ HYPOTHESES = {
 VERDICTS_MEMOIRE = {
     "H1": "confirmée (E1, E2, E3)",
     "H2": "confirmée (E1, E2, E3)",
-    "H3": "partiellement confirmée : oui entre classes et tailles du KP 0/1, non vers le MKP",
+    "H3": "partiellement confirmée : oui entre classes et tailles du KP 0/1, non vers le PSDMd",
     "H4": "confirmée pour la première partie ; nuancée pour la seconde (E5, Jooken)",
 }
 HYP_GA = ["GA", "GA-RAND", "GA-QL", "GA-QL-T", "GA-FIX-UX+BF3"]
@@ -292,7 +292,7 @@ def run_hypotheses(inst: KPInstance, runs: int = 8, generations: int = 200, milp
             vals.append(row["valeur"]); ts.append(row["temps (s)"])
         per_seed[k], times[k] = np.array(vals, float), float(np.mean(ts))
     exact = {"DP": solve_dp(inst, reconstruct=False) if inst.m == 1 else
-             {"value": np.nan, "time": np.nan, "status": "infaisable : PD non applicable au MKP"},
+             {"value": np.nan, "time": np.nan, "status": "infaisable : PD non applicable au PSDMd"},
              "MILP": solve_milp(inst, time_limit=milp_time)}
     budget = max(0.05, times["GA-QL-T"])
     exact["MILP-budget"] = solve_milp(inst, time_limit=budget)
@@ -383,10 +383,10 @@ def hypothesis_tables(R: dict) -> tuple[pd.DataFrame, dict]:
     t4 = pd.DataFrame([
         {"comparaison": "PLNE (limite longue) contre meilleure exécution de l'AG pré-entraîné",
          "écart cible (%)": gap_mi, "écart autre (%)": gap_qlt_best, "statut PLNE": mi["status"],
-         "temps PLNE (s)": mi["time"], "temps AG (s)": R["times"]["GA-QL-T"], "significatif": "—"},
+         "temps PLNE (s)": mi["time"], "temps AG (s)": R["times"]["GA-QL-T"], "significatif": "n.d."},
         {"comparaison": "PLNE (même temps que l'AG) contre écart moyen de l'AG pré-entraîné",
          "écart cible (%)": gap_mb, "écart autre (%)": g["GA-QL-T"].mean(), "statut PLNE": mb["status"],
-         "temps PLNE (s)": mb["time"], "temps AG (s)": R["times"]["GA-QL-T"], "significatif": "—"}])
+         "temps PLNE (s)": mb["time"], "temps AG (s)": R["times"]["GA-QL-T"], "significatif": "n.d."}])
     dp = R["exact"]["DP"]
     exact_wins = gap_mi <= gap_qlt_best + 1e-12 and mi["status"] == "optimal"
     if exact_wins and gap_mb <= g["GA-QL-T"].mean() + 1e-12:

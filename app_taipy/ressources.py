@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 RALAIVAO Niaiko Michaël
 """
-Encadrement des ressources des calculs lourds de la plateforme.
+Encadrement des ressources des calculs lourds de l'application web.
 
 Chaque calcul (comparaison, cas d'usage, hypothèses, scénario) :
   1. est borné : les paramètres sont ramenés dans des intervalles sûrs (taille, exécutions, générations, PLNE) ;
@@ -237,5 +237,5 @@ def protege(fonction: str, *args, jeton: str = "local", **kwargs):
         return executer(fonction, *args, jeton=jeton, **kwargs)
     except (CalculRefuse, CalculInterrompu) as e:
         return Echec(str(e))
-    except Exception as e:  # noqa: BLE001 — toute autre erreur est rapportée proprement
+    except Exception as e:  # noqa: BLE001  (toute autre erreur est rapportée proprement)
         return Echec(f"Erreur inattendue : {e}")

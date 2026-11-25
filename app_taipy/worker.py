@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 RALAIVAO Niaiko Michaël
 """
-Processus de calcul de la plateforme (lancé par ressources.executer).
+Processus de calcul de l'application web (lancé par ressources.executer).
 
 Lit sur l'entrée standard un triplet picklé (nom de fonction de backend, arguments, arguments nommés),
 exécute la fonction et écrit sur la sortie standard un couple picklé (statut, valeur) :
