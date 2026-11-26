@@ -41,14 +41,19 @@ LABELS = {
     "GA-QL-T": "AG + QL pré-entraîné",
     "GA-QL-Tphi": "AG + QL pré-entraîné + φ(I)",
     "GA-FIX-UX+BF3": "Meilleure config. fixe (oracle)",
+    # version 1.0.4 (analyses complémentaires)
+    "GA-QL-F": "AG + QL table figée", "GA-QL-F0": "AG + QL table figée (glouton)",
+    "GA-FREQ-P": "AG + fréquences (phase)", "GA-FREQ-G": "AG + fréquences (globales)",
     "GREEDY": "Glouton étendu", "DP": "Prog. dynamique", "MILP": "PLNE (HiGHS)",
 }
 COLORS = {
     "GA-QL-T": "#2a78d6", "GA-RAND": "#eb6834", "GA-QL": "#1baf7a", "GA-UCB": "#eda100",
     "GA-QL-Tphi": "#e87ba4", "GA-FIX-UX+BF3": "#4a3aa7", "GA": "#e34948",
+    "GA-QL-F": "#6fa8e8", "GA-QL-F0": "#9b8fd6", "GA-FREQ-P": "#f0a37e", "GA-FREQ-G": "#c9b8a0",
     "GREEDY": "#008300", "DP": "#52514e", "MILP": "#0b0b0b",
 }
-ORDER = ["GA", "GA-RAND", "GA-UCB", "GA-QL", "GA-QL-T", "GA-QL-Tphi", "GA-FIX-UX+BF3"]
+ORDER = ["GA", "GA-RAND", "GA-UCB", "GA-QL", "GA-QL-T", "GA-QL-Tphi", "GA-FIX-UX+BF3",
+         "GA-QL-F", "GA-QL-F0", "GA-FREQ-P", "GA-FREQ-G"]
 CLASS_ORDER = ["UC", "WC", "SS", "ISC", "SC", "ASC", "LD", "JOOKEN"]
 
 plt.rcParams.update({

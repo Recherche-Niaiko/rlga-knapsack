@@ -36,7 +36,7 @@ Sources : [Render — offre gratuite](https://render.com/docs/free), [Render —
 ```
  poste de l'auteur ──git push──▶ GitHub : Recherche-Niaiko/rlga-knapsack (public, licence MIT)
                                    │
-                                   ├─ Action « Tests rapides » : 36 tests à chaque push
+                                   ├─ Action « Tests rapides » : 66 tests à chaque push
                                    │        │ succès sur main
                                    │        ▼
                                    └─ Action « Déploiement »
@@ -57,7 +57,7 @@ Sources : [Render — offre gratuite](https://render.com/docs/free), [Render —
 | Dépôt du mémoire (privé) | `git@github.com:Recherche-Niaiko/memoire-master-rl-ga.git` |
 | Application (Render) | service `rlga-knapsack` → `https://rlga-knapsack.onrender.com` (en ligne depuis le 19/09/2026) |
 | Vitrine (Hugging Face) | Space Static `Recherche-Niaiko/rlga-knapsack` → `https://recherche-niaiko-rlga-knapsack.static.hf.space` |
-| Version déployée | `1.0.1` (correctif de la première version publique `1.0.0` ; fichier `VERSION`, affichée en pied de page de l'application) |
+| Version déployée | `1.1.0` (27/11/2026 : campagnes complémentaires et application en trois pages, synchronisée avec le mémoire ; fichier `VERSION`, affichée en pied de page de l'application) — versions antérieures : `1.0.0`, `1.0.1` |
 
 ## 3. Calendrier proposé
 
@@ -81,7 +81,7 @@ Sources : [Render — offre gratuite](https://render.com/docs/free), [Render —
 
    ```bash
    export TZ=Indian/Antananarivo OPENBLAS_NUM_THREADS=1
-   .venv/bin/python -m unittest discover -s tests        # 36 tests : OK attendu
+   .venv/bin/python -m unittest discover -s tests        # 66 tests : OK attendu
    docker build -t rlga-knapsack .
    # simulation de Render (512 Mo, 0,1 processeur, variables de render.yaml) → http://localhost:7860
    docker run --rm -p 7860:7860 --memory=512m --cpus=0.1 -e RLGA_N_MAX=2000 -e RLGA_EXECUTIONS_MAX=5 \
@@ -148,19 +148,19 @@ La vitrine (`vitrine/`) présente le travail, les principaux résultats (y compr
    - onglet *Variables* : **`HF_SPACE`** = `Recherche-Niaiko/rlga-knapsack`.
 2. Premier déploiement complet : *Actions → Déploiement → Run workflow* (branche `main`).
 
-Ensuite, chaque `git push` sur `main` exécute les 36 tests et, **seulement s'ils réussissent**, redéploie sur Render **exactement la version testée** et met à jour la vitrine. Une étape dont le secret manque est ignorée sans échec.
+Ensuite, chaque `git push` sur `main` exécute les 66 tests et, **seulement s'ils réussissent**, redéploie sur Render **exactement la version testée** et met à jour la vitrine. Une étape dont le secret manque est ignorée sans échec.
 
 ## 9. Vérifications après déploiement
 
 Sur l'application Render (attendre ≈ 1 min au premier accès si elle était en veille) :
 
-- [ ] la page d'accueil s'affiche et le pied de page indique la version en cours (**1.0.1**) ;
-- [ ] page « Instance » : le curseur du nombre d'objets s'arrête à **2 000** ;
-- [ ] page « Comparaison », réglages par défaut (200 objets, 2 exécutions, 100 générations) : la comparaison aboutit en ≈ 1 min 30 ;
+- [ ] la page « Présentation » s'affiche et le pied de page indique la version en cours (**1.1.0**) ;
+- [ ] page « Essai libre » : le curseur du nombre d'objets s'arrête à **2 000** ;
+- [ ] page « Essai libre », réglages par défaut (200 objets, 2 exécutions, 100 générations) : la comparaison aboutit en ≈ 2 min (125 s mesurées le 26/11/2026 en local sous les mêmes limites) ;
 - [ ] toutes les méthodes, 5 exécutions, 300 générations, 2 000 objets : le calcul est **refusé** avec un conseil ;
 - [ ] un calcul lancé puis « Arrêter le calcul » : message « Calcul arrêté à votre demande » ;
-- [ ] page « Cas d'usage » (camion humanitaire) : résultats en 2 à 3 minutes ;
-- [ ] page « Hypothèses » : avec 200 générations, le calcul est refusé avec un conseil ; avec 50 générations sur le budget communal, il aboutit ;
+- [ ] page « Essai libre », source « Cas d'usage réel » (camion humanitaire) : résultats et bloc « Solution retenue » en 2 à 3 minutes ;
+- [ ] page « Expériences reproductibles » : une fiche (par exemple SF-2) se relance en version réduite et affiche ses tableaux « Référence » et « Reproduction » ;
 - [ ] « À propos » et pied de page : le lien (cliquable) vers le code ouvre `https://github.com/Recherche-Niaiko/rlga-knapsack` ;
 - [ ] *Render → Metrics* : mémoire toujours sous 512 Mo pendant ces essais.
 

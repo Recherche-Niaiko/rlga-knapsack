@@ -78,7 +78,7 @@ def borner(valeur, bas, haut):
 # AG : ≈ 1,1e-5 s par (exécution × génération × objet) pour une population de 100 ;
 # PD : ≈ 4e-9 s par cellule n·C ; PLNE : au plus sa limite de temps.
 C_AG, C_PD, SURCOUT_FIXE = 1.1e-5, 4e-9, 2.0
-CLES_AG = {"GA", "GA-RAND", "GA-UCB", "GA-QL", "GA-QL-T", "GA-FIX-UX+BF3"}
+CLES_AG = {"GA", "GA-RAND", "GA-UCB", "GA-QL", "GA-QL-T", "GA-FIX-UX+BF3", "GA-QL-F", "GA-FREQ-P"}
 
 
 def estimer(n: int, m: int, cles: list[str], executions: int, generations: int, plne_s: float,

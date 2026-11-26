@@ -43,7 +43,14 @@ METHODS = {
     "GA-QL-T": "AG + Q-learning pré-entraîné",
     "GA-FIX-UX+BF3": "AG fixe UX + BF3 (oracle de la calibration)",
 }
-GA_KEYS = ["GA", "GA-RAND", "GA-UCB", "GA-QL", "GA-QL-T", "GA-FIX-UX+BF3"]
+# Méthodes des analyses complémentaires (version 1.1.0) : proposées seulement dans les expériences reproductibles
+METHODES_COMPLEMENTS = {
+    "GA-QL-F": "AG + Q-learning, table figée",
+    "GA-FREQ-P": "AG + fréquences de la politique (témoin sans état)",
+}
+METHODS.update(METHODES_COMPLEMENTS)
+GA_KEYS = ["GA", "GA-RAND", "GA-UCB", "GA-QL", "GA-QL-T", "GA-FIX-UX+BF3", *METHODES_COMPLEMENTS]
+FREQUENCES = os.path.join(ROOT, "results", "complements", "f02", "frequences_entrainement.json")
 SOURCES = ["Pisinger (générée)", "Benchmark instances_01_KP", "Jooken et al. (2022)", "PSDMd OR-Library", "Cas d'usage réel"]
 CLASSES = ["UC", "WC", "SC", "ISC", "ASC", "SS"]
 
@@ -132,7 +139,10 @@ def solve_one(inst: KPInstance, key: str, seed: int = 0, generations: int = 200,
         r = solve_milp(inst, time_limit=milp_time)
         return {"méthode": METHODS[key], "valeur": r["value"], "temps (s)": r["time"], "statut": r["status"],
                 "solution": r["solution"]}, None, None
-    kw = {"qtable": QTABLE} if key == "GA-QL-T" else {}
+    kw = {"qtable": QTABLE} if key in ("GA-QL-T", "GA-QL-F") else {}
+    if key == "GA-FREQ-P":
+        with open(FREQUENCES, encoding="utf-8") as f:
+            kw = {"freqs": json.load(f)["frequences_par_phase"]}
     ga = GeneticAlgorithm(inst, GAConfig(n_generations=generations), make_controller(key, **kw), seed=seed)
     r = ga.run()
     return {"méthode": METHODS[key], "valeur": r.value, "temps (s)": r.time, "statut": f"graine {seed}",
@@ -203,6 +213,26 @@ def qtable_frame(path: str = QTABLE) -> pd.DataFrame:
 def chosen_items(inst: KPInstance, df_items: pd.DataFrame, solution: np.ndarray) -> pd.DataFrame:
     sel = df_items[np.asarray(solution).astype(bool)].copy()
     return sel
+
+
+def pretrain_demo(episodes: int = 4, classe: str = "UC", n: int = 100, seed: int = 500, generations: int = 200):
+    """Pré-entraînement réduit (scénario SF-1) : un seul agent sur une instance d'entraînement.
+
+    Retourne (historique des épisodes, table Q apprise au format de la page « Politique »)."""
+    from rlga_kp.training import train_qtable
+    episodes = borner(int(episodes), 1, 8)
+    inst = generate_pisinger(classe, borner(int(n), 50, 200), seed=int(seed))
+    ctrl, hist = train_qtable([inst], n_episodes_per_instance=episodes,
+                              cfg=GAConfig(n_generations=borner(int(generations), 50, 200)), seed=1,
+                              log=lambda *a, **k: None)
+    h = pd.DataFrame([{"épisode": r["episode"] + 1, "valeur obtenue": r["value"], "exploration ε": r["eps"],
+                       "part de UX + BF3 (%)": 100 * r["action_hist"][ACTION_LABELS.index("UX+BF3")]
+                       / max(1, sum(r["action_hist"]))} for r in hist])
+    Q = np.array(ctrl.Q)[:27]
+    visites = int(np.sum(np.abs(Q).sum(axis=1) > 0))
+    return h, {"états visités": visites, "états au total": 27,
+               "action préférée": [ACTION_LABELS[i] if np.abs(q).sum() > 0 else "(non visité)"
+                                   for i, q in zip(Q.argmax(axis=1), Q)]}
 
 
 # ── Fonctions des tâches Taipy (scénarios) ───────────────────────────────────

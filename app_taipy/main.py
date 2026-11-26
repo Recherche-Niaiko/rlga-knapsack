@@ -7,8 +7,9 @@ pour le problème du sac à dos » (bibliothèque Taipy, non mentionnée dans l'
 Lancement local :   ./app_taipy/run_app.sh          (http://127.0.0.1:5000)
 Déploiement     :   voir DEPLOIEMENT.md (image Docker sur Render ; page vitrine statique sur Hugging Face)
 
-Pages : Accueil · Instance · Comparaison · Politique apprise · Résultats · Cas d'usage ·
-        Scénarios · À propos
+Pages (version 1.1.0) : Présentation · Essai libre · Expériences reproductibles ; À propos (lien du pied de page).
+Les scénarios des expériences sont préparés par l'auteur (scenarios_figes.py) : le visiteur peut les lire et les
+reproduire en version réduite dans sa session, jamais en créer, modifier ou supprimer.
 """
 from __future__ import annotations
 
@@ -24,11 +25,13 @@ import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import taipy as tp  # noqa: E402
 from taipy import Config  # noqa: E402
-from taipy.gui import Gui, Html, Markdown, get_state_id, invoke_long_callback, navigate, notify  # noqa: E402
+from taipy.gui import Gui, Html, Markdown, download, get_state_id, invoke_long_callback, notify  # noqa: E402
 
 import backend as B  # noqa: E402
 import ressources as RS  # noqa: E402
-from contenus import CAMPAGNES, CLASSES_TXT, FIGURES  # noqa: E402
+from contenus import CLASSES_TXT  # noqa: E402
+import presentation as PRES  # noqa: E402
+import scenarios_figes as SF  # noqa: E402
 
 Config.load(os.path.join(APP, "config", "config.toml"))
 SCENARIO_CFG = Config.scenarios["comparaison_rlga"]
@@ -76,38 +79,11 @@ def neutral_layout(fig: go.Figure, height: int = 420, **kw) -> go.Figure:
 # ════════════════════════════════════════════════════════════════════════════
 #  Navigation (barre horizontale ; tiroir sur mobile)
 # ════════════════════════════════════════════════════════════════════════════
-PAGES = [("accueil", "Accueil"), ("comprendre", "Comprendre l'algorithme"), ("instance", "Instance"), ("comparaison", "Comparaison"),
-         ("politique", "Politique apprise"), ("resultats", "Résultats"), ("cas_usage", "Cas d'usage"),
-         ("hypotheses", "Hypothèses"), ("scenarios", "Scénarios"), ("a_propos", "À propos")]
+# ════════════════════════════════════════════════════════════════════════════
+#  Navigation (trois onglets ; la page « À propos » est un lien du pied de page)
+# ════════════════════════════════════════════════════════════════════════════
+PAGES = [("presentation", "Présentation"), ("essai", "Essai libre"), ("experiences", "Expériences reproductibles")]
 nav_lov = [(f"/{pid}", label) for pid, label in PAGES]
-
-
-def go_instance(state):
-    navigate(state, "instance")
-
-
-def go_comparaison(state):
-    navigate(state, "comparaison")
-
-
-def go_politique(state):
-    navigate(state, "politique")
-
-
-def go_resultats(state):
-    navigate(state, "resultats")
-
-
-def go_cas(state):
-    navigate(state, "cas_usage")
-
-
-def go_hypotheses(state):
-    navigate(state, "hypotheses")
-
-
-def go_scenarios(state):
-    navigate(state, "scenarios")
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -155,44 +131,12 @@ def cell_best_res(state, value, index, row, column_name):
     return "cell-best" if _is_best(value, state.res_best.get(column_name)) else ""
 
 
-def cell_best_case(state, value, index, row, column_name):
-    return "cell-best" if _is_best(value, state.case_best.get(column_name)) else ""
-
-
-def cell_best_scen(state, value, index, row, column_name):
-    return "cell-best" if _is_best(value, state.scen_best.get(column_name)) else ""
-
-
-def cell_best_row(state, value, index, row, column_name):
-    """Tableaux des campagnes : une ligne = une classe ; la meilleure méthode a l'écart le plus faible."""
-    vals = [_to_float(v) for k, v in dict(row).items() if k in _camp_cols]  # colonnes affichées seulement
-    vals = [v for v in vals if v is not None and not np.isnan(v)]
-    x = _to_float(value)
-    return "cell-best" if vals and x is not None and abs(x - min(vals)) < 1e-12 else ""
-
-
 def _props(fn, cols) -> dict:
     return {f"cell_class_name[{c}]": fn for c in cols}
 
 
 RES_NUM = ["valeur moyenne", "meilleure valeur", "écart moyen (%)", "temps moyen (s)"]
 res_props = _props(cell_best_res, RES_NUM)
-case_props = _props(cell_best_case, ["meilleure valeur", "écart moyen (%)", "temps moyen (s)"])
-scen_props = _props(cell_best_scen, RES_NUM)
-
-
-def camp_frame(campaign_id: str, table: str = "ecart_moyen") -> pd.DataFrame:
-    """Tableau d'une campagne, nombres au format français (4 décimales)."""
-    df = B.load_campaign_table(campaign_id, table)
-    for c in df.columns:
-        if pd.api.types.is_float_dtype(df[c]):
-            df[c] = df[c].map(lambda v: fr(v, 4))
-    return df
-
-
-_camp_cols = sorted({c for k in CAMPAGNES for c in B.load_campaign_table(CAMPAGNES[k]["id"]).columns} - {
-    "classe / méthode", "info", "n"})
-camp_props = _props(cell_best_row, _camp_cols)
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -219,7 +163,7 @@ scatter_marker = {"size": 7, "opacity": 0.6, "color": "#2a78d6"}
 scatter_layout = {"xaxis": {"title": "poids"}, "yaxis": {"title": "profit"}, "margin": {"t": 20},
                   "font": {"family": FONT}}
 
-method_lov = list(B.METHODS.values())
+method_lov = [v for k, v in B.METHODS.items() if k not in B.METHODES_COMPLEMENTS]
 methods_sel = [B.METHODS[k] for k in ["GREEDY", "DP", "GA", "GA-RAND", "GA-QL", "GA-QL-T"]]
 runs = int(os.environ.get("RLGA_EXECUTIONS_DEFAUT", 3))
 generations = int(os.environ.get("RLGA_GENERATIONS_DEFAUT", 200))
@@ -227,13 +171,19 @@ milp_time = 30
 busy = False
 estim = 0.0
 n_max_ui, runs_max_ui, gens_max_ui = RS.LIMITES.n_max, RS.LIMITES.executions_max, RS.LIMITES.generations_max
-case_msg = ""
 status_msg = "Choisissez les méthodes puis cliquez sur « Lancer la comparaison »."
 RES_COLS = ["code", "méthode", "valeur moyenne", "meilleure valeur", "écart moyen (%)", "temps moyen (s)",
             "exécutions", "statut"]
 res_table = pd.DataFrame(columns=RES_COLS)
 res_best = {}
 has_results = False
+# Solution retenue (source « Cas d'usage réel » uniquement)
+CASE_ITEM_COLS = ["id", "libellé", "valeur", "consommation"]
+case_done = False
+case_n_sel = 0
+case_value_txt = ""
+case_summary = ""
+case_selection = pd.DataFrame(columns=CASE_ITEM_COLS)
 best_method = "n.d."
 best_gap_txt = "n.d."
 ref_value_txt = "n.d."
@@ -243,68 +193,10 @@ conv_fig = neutral_layout(go.Figure())
 action_fig = neutral_layout(go.Figure())
 action_method = "GA-QL-T"
 _last_actions = {}
-
-qtable = B.qtable_frame() if os.path.exists(B.QTABLE) else pd.DataFrame()
-
-campaign_names = list(CAMPAGNES)
-campaign = campaign_names[0]
-camp_resume = CAMPAGNES[campaign]["resume"]
-camp_message = CAMPAGNES[campaign]["message"]
-camp_table = camp_frame(CAMPAGNES[campaign]["id"])
-camp_tests = B.load_campaign_table(CAMPAGNES[campaign]["id"], "tests_statistiques")
-_kt = [t for t, _ in CAMPAGNES[campaign]["kpis"]] + [""] * 4
-_kv = [fr(v) for _, v in CAMPAGNES[campaign]["kpis"]] + [""] * 4
-k1t, k2t, k3t, k4t = _kt[:4]
-k1v, k2v, k3v, k4v = _kv[:4]
-show_kpis = True
-kpi_std, kpi_rand, kpi_ql, kpi_qlt = 0.0382, 0.0111, 0.0111, 0.0074
-kpi_std_txt, kpi_rand_txt, kpi_ql_txt, kpi_qlt_txt = (fr(v) for v in (kpi_std, kpi_rand, kpi_ql, kpi_qlt))
-d_rand_txt, d_ql_txt, d_qlt_txt = (f"{fr(v - kpi_std)} point par rapport à l'AG standard".replace("-", "−")
-                                   for v in (kpi_rand, kpi_ql, kpi_qlt))
-
-
-def sombre(chemin):
-    """Variante pour le thème sombre d'une figure PNG (experiments/variantes_sombres.py)."""
-    return os.path.join(os.path.dirname(chemin), "sombre", os.path.basename(chemin))
-
-
-def figures_of(camp_label):
-    tag = camp_label.split(" ")[0]
-    return [FIGURES[f][1] for f in FIGURES
-            if FIGURES[f][0] == tag and os.path.exists(os.path.join(FIG_DIR, f + ".png"))]
-
-
-FIG_BY_TITLE = {v[1]: k for k, v in FIGURES.items()}
-fig_titles = figures_of(campaign)
-fig_title = fig_titles[0] if fig_titles else ""
-fig_path = os.path.join(FIG_DIR, FIG_BY_TITLE.get(fig_title, "") + ".png")
-fig_path_s = sombre(fig_path)
-fig_interp = FIGURES[FIG_BY_TITLE[fig_title]][2] if fig_title else ""
-
-cases = B.list_files("Cas d'usage réel")
-case = cases[0] if cases else ""
-_case_inst, _case_df, case_meta = B.load_use_case(case) if case else (None, pd.DataFrame(), {})
-case_title = case_meta.get("titre", "")
-case_desc = case_meta.get("description", "")
-case_items = B.generic_items(_case_df, case_meta) if case else pd.DataFrame()
-CASE_RES_COLS = ["méthode", "meilleure valeur", "écart moyen (%)", "temps moyen (s)", "statut"]
-case_result = pd.DataFrame(columns=CASE_RES_COLS)
-case_best = {}
-case_selection = case_items.iloc[0:0].copy()
-case_summary = ""
-case_done = False
-case_n_sel = 0
-case_value_txt = "n.d."
-case_winners = ""
+_last_res = pd.DataFrame()
 
 doc_resultats = os.path.join(DOCS, "analyse_resultats.pdf")
 doc_discussion = os.path.join(DOCS, "discussion.pdf")
-img_boucle = os.path.join(FIG_DIR, "fig08_boucle_rl_ag.png")
-img_archi = os.path.join(APP, "assets", "architecture_plateforme.png")
-img_archi_sombre = os.path.join(APP, "assets", "architecture_plateforme_sombre.png")   # variante pour le thème sombre (affichage commuté par le CSS)
-img_politique = os.path.join(FIG_DIR, "fig04_politique_actions.png")
-img_training = os.path.join(FIG_DIR, "fig06_entrainement_Q_OOD.png")
-img_boucle_s, img_politique_s, img_training_s = sombre(img_boucle), sombre(img_politique), sombre(img_training)
 logo_eni = os.path.join(APP, "assets", "logos", "logo_eni.png")
 logo_limad = os.path.join(APP, "assets", "logos", "logo_limad.png")
 logo_gloria = os.path.join(APP, "assets", "logos", "logo_gloria.jpeg")
@@ -336,21 +228,6 @@ def actions_fig(actions) -> go.Figure:
     return neutral_layout(fig, 460, xaxis_title="génération", yaxis_title="part des choix (%)", hovermode="x unified")
 
 
-def qtable_fig(q: pd.DataFrame) -> go.Figure:
-    if q.empty:
-        return go.Figure()
-    Z = q[B.ACTION_LABELS].values
-    rng = Z.max(axis=1, keepdims=True) - Z.min(axis=1, keepdims=True)
-    Zn = np.where(rng > 0, (Z - Z.min(axis=1, keepdims=True)) / np.where(rng > 0, rng, 1), np.nan)
-    fig = go.Figure(go.Heatmap(z=Zn, x=B.ACTION_LABELS, y=q["état"], colorscale="Blues",
-                               colorbar=dict(title="préférence"),
-                               hovertemplate="%{y}<br>%{x} : %{z:.2f}<extra></extra>"))
-    return neutral_layout(fig, 820, margin=dict(l=220, r=20, t=20, b=60), yaxis=dict(autorange="reversed"))
-
-
-q_fig = qtable_fig(qtable)
-
-
 # ════════════════════════════════════════════════════════════════════════════
 #  Callbacks : instance et comparaison
 # ════════════════════════════════════════════════════════════════════════════
@@ -375,6 +252,7 @@ def refresh_instance(state):
     state.inst_title = new.name
     state.classe_txt = CLASSES_TXT.get(state.classe, "")
     state.has_results = False
+    state.case_done = False
 
 
 def on_source(state):
@@ -426,6 +304,32 @@ def stop_calc(state):
         notify(state, "warning", "Arrêt du calcul demandé.")
 
 
+def _solution_retenue(state, res):
+    """Pour un cas d'usage : objets retenus par la meilleure solution et consommation de chaque ressource."""
+    state.case_done = False
+    if state.source != "Cas d'usage réel" or "_solution" not in res.columns:
+        return
+    try:
+        _, raw, meta = B.load_use_case(state.fichier)
+        top = res["meilleure valeur"].max()
+        gagnantes = res[np.isclose(res["meilleure valeur"], top, rtol=1e-9)]
+        exact = gagnantes[gagnantes["code"].isin(["MILP", "DP"])]
+        best = (exact if len(exact) else gagnantes).iloc[0]
+        mask = np.asarray(best["_solution"]).astype(bool)
+        sel = raw[mask]
+        state.case_selection = B.generic_items(raw, meta)[mask]
+        state.case_n_sel = int(mask.sum())
+        state.case_value_txt = fr(float(sel[meta["value_column"]].sum()), 1)
+        used = [f"{fr(sel[c].sum(), 1)} sur {fr(cap, 0)} {u} ({fr(100 * sel[c].sum() / cap, 1)} %)"
+                for c, cap, u in zip(meta["weight_columns"], meta["capacities"], meta["unites"])]
+        noms = ", ".join(gagnantes["méthode"])
+        state.case_summary = (f"Meilleure valeur atteinte par : **{noms}**. Solution affichée : {best['méthode']}. "
+                              f"Ressources utilisées : {' ; '.join(used)}.")
+        state.case_done = True
+    except Exception as e:  # noqa: BLE001
+        notify(state, "warning", f"Détail de la solution indisponible : {e}")
+
+
 def _compare_status(state, status, result=None):
     if not isinstance(status, bool):
         state.status_msg = _en_cours("Calcul en cours…", status, state.estim)
@@ -442,12 +346,14 @@ def _compare_status(state, status, result=None):
     state.res_table = out
     state.conv_fig = convergence_fig(conv) if len(conv.columns) > 1 else neutral_layout(go.Figure())
     state._last_actions = actions
+    state._last_res = res.drop(columns=["_solution"], errors="ignore")
     key = state.action_method if state.action_method in actions else (list(actions)[0] if actions else None)
     state.action_fig = actions_fig(actions[key]) if key else neutral_layout(go.Figure())
     best = res.sort_values("écart moyen (%)").iloc[0]
     state.best_method = best["méthode"]
     state.best_gap_txt = fr(float(best["écart moyen (%)"])) + " %"
     state.ref_value_txt = fr(float(res["référence"].iloc[0]), 0)
+    _solution_retenue(state, res)
     state.has_results = True
     state.status_msg = "Comparaison terminée."
     notify(state, "success", "Comparaison terminée.")
@@ -471,411 +377,188 @@ def run_compare(state):
                          _compare_status, [], period=1000)
 
 
+def export_csv(state):
+    """Télécharge les résultats de l'essai (aucun enregistrement sur le serveur)."""
+    import tempfile
+    if len(state._last_res) == 0:
+        notify(state, "warning", "Lancez d'abord une comparaison.")
+        return
+    d = tempfile.mkdtemp(prefix="essai_")
+    chemin = os.path.join(d, "resultats_essai.csv")
+    state._last_res.to_csv(chemin, index=False, sep=";", decimal=",", encoding="utf-8-sig")
+    download(state, content=chemin, name="resultats_essai.csv")
+
+
 def on_action_method(state):
     if state.action_method in state._last_actions:
         state.action_fig = actions_fig(state._last_actions[state.action_method])
 
 
 # ════════════════════════════════════════════════════════════════════════════
-#  Callbacks : résultats et cas d'usage
+#  Expériences reproductibles : scénarios figés (lecture seule) et reproduction dans la session
 # ════════════════════════════════════════════════════════════════════════════
-
-def on_campaign(state):
-    c = CAMPAGNES[state.campaign]
-    state.camp_resume, state.camp_message = c["resume"], c["message"]
-    state.camp_table = camp_frame(c["id"])
-    state.camp_tests = B.load_campaign_table(c["id"], "tests_statistiques")
-    titles = [t for t, _ in c["kpis"]] + [""] * 4
-    vals = [fr(v) for _, v in c["kpis"]] + [""] * 4
-    state.k1t, state.k2t, state.k3t, state.k4t = titles[:4]
-    state.k1v, state.k2v, state.k3v, state.k4v = vals[:4]
-    state.show_kpis = bool(c["kpis"])
-    state.fig_titles = figures_of(state.campaign)
-    state.fig_title = state.fig_titles[0] if state.fig_titles else ""
-    on_figure(state)
+FICHIERS_OR = B.list_files("PSDMd OR-Library")
+_FIGES_PRETS = False
 
 
-def on_figure(state):
-    fid = FIG_BY_TITLE.get(state.fig_title, "")
-    state.fig_path = os.path.join(FIG_DIR, fid + ".png")
-    state.fig_path_s = sombre(state.fig_path)
-    state.fig_interp = FIGURES[fid][2] if fid else ""
+def assurer_scenarios_figes():
+    """Crée une seule fois, de façon idempotente, les scénarios préparés (étiquette « figé »).
 
-
-def load_case(state):
-    if not state.case:
-        return
-    inst_, df, meta = B.load_use_case(state.case)
-    state.inst = inst_
-    state.case_items = B.generic_items(df, meta)
-    state.case_title, state.case_desc = meta["titre"], meta["description"]
-    state.case_result = pd.DataFrame(columns=CASE_RES_COLS)
-    state.case_best = {}
-    state.case_selection = state.case_items.iloc[0:0].copy()
-    state.case_done = False
-
-
-CASE_KEYS = ["GREEDY", "MILP", "GA", "GA-QL-T"]
-
-
-def _case_thread(instance, jeton):
-    r = RS.protege("compare", instance, CASE_KEYS, runs=3, generations=200, milp_time=20, jeton=jeton)
-    return r if isinstance(r, RS.Echec) else r[0]
-
-
-def _case_status(state, status, result=None):
-    if not isinstance(status, bool):
-        return
-    state.busy = False
-    if not status:
-        notify(state, "error", "Échec de la résolution.")
-        return
-    if _echec(state, result, "case_msg"):
-        return
-    res = result
-    out, best = format_table(res[CASE_RES_COLS])
-    state.case_best = best
-    state.case_result = out
-    # Toutes les méthodes qui atteignent la meilleure valeur sont citées (pas de départage arbitraire).
-    top = res["meilleure valeur"].max()
-    winners = res[np.isclose(res["meilleure valeur"], top, rtol=1e-9)]
-    exact = winners[winners["code"].isin(["MILP", "DP"])]
-    best = (exact if len(exact) else winners).iloc[0]
-    _, raw, meta = B.load_use_case(state.case)
-    mask = np.asarray(best["_solution"]).astype(bool)
-    sel = raw[mask]
-    state.case_selection = state.case_items[mask]
-    state.case_n_sel = int(mask.sum())
-    state.case_value_txt = fr(float(sel[meta["value_column"]].sum()), 1)
-    used = [f"{fr(sel[c].sum(), 1)} / {fr(cap, 0)} {u}"
-            for c, cap, u in zip(meta["weight_columns"], meta["capacities"], meta["unites"])]
-    names = ", ".join(winners["méthode"])
-    state.case_winners = names
-    state.case_summary = (f"Meilleure valeur atteinte par : **{names}**. Solution affichée : {best['méthode']}, "
-                          f"{len(sel)} objets retenus ; ressources utilisées : {' ; '.join(used)}.")
-    state.case_done = True
-    notify(state, "success", "Cas d'usage résolu.")
-
-
-def solve_case(state):
-    if state.busy or not state.case:
-        return
-    if state.inst.name != state.case:
-        load_case(state)
-    if _refuser(state, RS.estimer_comparaison(state.inst, CASE_KEYS, 3, 200, 20), "case_msg"):
-        return
-    state.case_msg = ""
-    state.busy = True
-    invoke_long_callback(state, _case_thread, [state.inst, _jeton(state)], _case_status, [], period=1000)
-
-
-# ════════════════════════════════════════════════════════════════════════════
-#  Callbacks : vérification des hypothèses H1 à H4 sur un cas réel
-# ════════════════════════════════════════════════════════════════════════════
-CURRENT = "Instance courante (page « Instance »)"
-hyp_cases = cases + [CURRENT]
-hyp_case = hyp_cases[0] if hyp_cases else CURRENT
-hyp_runs = 8
-hyp_gens = 200
-hyp_done = False
-hyp_status = "Choisissez un cas puis cliquez sur « Vérifier les quatre hypothèses »."
-hyp_names = list(B.HYPOTHESES)
-hyp_sel = "H1"
-hyp_statement = B.HYPOTHESES["H1"]
-hyp_memoire = B.VERDICTS_MEMOIRE["H1"]
-hyp_verdict = ""
-hyp_class = "ok"
-hyp_expl = ""
-hyp_context = ""
-_hyp = {}
-HYP_SUM_COLS = ["hypothèse", "verdict sur ce cas", "verdict du mémoire (toutes campagnes)"]
-hyp_summary = pd.DataFrame(columns=HYP_SUM_COLS)
-hyp_tests = pd.DataFrame(columns=["comparaison", "écart cible (%)", "écart autre (%)", "p (Wilcoxon, unilatéral)",
-                                  "V/E/D", "significatif"])
-hyp_methods = pd.DataFrame(columns=["méthode", "écart moyen (%)", "écart-type (%)", "meilleur écart (%)",
-                                    "temps moyen (s)", "statut"])
-hyp_best = {}
-
-
-def cell_verdict(state, value, index, row, column_name):
-    v = str(value)
-    if v.startswith("Confirmée") or v.startswith("Première partie confirmée sur"):
-        return "verdict-ok"
-    if v.startswith("Non confirmée"):
-        return "verdict-ko"
-    return "verdict-partial"
-
-
-def cell_best_hyp(state, value, index, row, column_name):
-    return "cell-best" if _is_best(value, state.hyp_best.get(column_name)) else ""
-
-
-def cell_signif(state, value, index, row, column_name):
-    return "cell-best" if value == "oui" else ""
-
-
-hyp_sum_props = {"cell_class_name[verdict sur ce cas]": cell_verdict}
-hyp_methods_props = _props(cell_best_hyp, ["écart moyen (%)", "meilleur écart (%)", "temps moyen (s)"])
-hyp_tests_props = {"cell_class_name[significatif]": cell_signif, "rebuild": True}
-
-
-def _hyp_instance(state):
-    if state.hyp_case == CURRENT:
-        return state.inst
-    return B.load_use_case(state.hyp_case)[0]
-
-
-def _hyp_thread(instance, runs_, gens, jeton):
-    R_ = RS.protege("run_hypotheses", instance, runs=runs_, generations=gens, jeton=jeton)
-    if isinstance(R_, RS.Echec):
-        return R_
-    table, details = B.hypothesis_tables(R_)
-    return R_, table, details
-
-
-def _show_hypothesis(state):
-    h = state.hyp_sel
-    state.hyp_statement = B.HYPOTHESES[h]
-    state.hyp_memoire = B.VERDICTS_MEMOIRE[h]
-    d = state._hyp.get(h)
-    if not d:
-        return
-    state.hyp_verdict, state.hyp_class, state.hyp_expl = d["verdict"], d["classe"], d["explication"]
-    state.hyp_tests = pd.DataFrame(d["tests"])
-
-
-def on_hyp_sel(state):
-    _show_hypothesis(state)
-
-
-def _hyp_status(state, status, result=None):
-    if not isinstance(status, bool):
-        state.hyp_status = _en_cours("Calcul en cours…", status, state.estim)
-        return
-    state.busy = False
-    if not status:
-        state.hyp_status = "Le calcul a échoué."
-        notify(state, "error", "Le calcul a échoué.")
-        return
-    if _echec(state, result, "hyp_status"):
-        return
-    R_, table, details = result
-    out, best = format_table(table)
-    state.hyp_methods, state.hyp_best = out, best
-    state._hyp = {h: {"verdict": d["verdict"], "classe": d["classe"], "explication": d["explication"],
-                      "tests": format_table(d["tests"])[0].to_dict("records")} for h, d in details.items()}
-    state.hyp_summary = pd.DataFrame([(h, d["verdict"], B.VERDICTS_MEMOIRE[h]) for h, d in details.items()],
-                                     columns=HYP_SUM_COLS)
-    state.hyp_context = (f"Instance : {R_['name']}, n = {R_['n']} objets, m = {R_['m']} contrainte(s), "
-                         f"{R_['runs']} exécutions appariées (graines 0 à {R_['runs'] - 1}) par variante d'AG, "
-                         f"valeur de référence {fr(R_['ref'], 2)}.")
-    state.hyp_done = True
-    _show_hypothesis(state)
-    state.hyp_status = "Vérification terminée."
-    notify(state, "success", "Vérification terminée.")
-
-
-def run_hyp(state):
-    if state.busy:
+    Ils décrivent le graphe des tâches (paramètres, construction de l'instance, résolution) et portent les
+    paramètres figés ; l'interface ne les écrit jamais et ne les exécute pas : la reproduction se fait dans la
+    session du visiteur, sans écriture partagée."""
+    global _FIGES_PRETS
+    if _FIGES_PRETS:
         return
     try:
-        instance = _hyp_instance(state)
-    except Exception as e:  # noqa: BLE001
-        notify(state, "error", f"Instance indisponible : {e}")
-        return
-    runs_, gens = int(state.hyp_runs), int(state.hyp_gens)
-    estimation = RS.estimer_hypotheses(instance, runs_, gens)
-    if _refuser(state, estimation, "hyp_status"):
-        return
-    state.estim = estimation
-    state.busy = True
-    state.hyp_done = False
-    state.hyp_status = f"Calcul lancé (durée estimée ≈ {RS.duree_lisible(estimation)})…"
-    invoke_long_callback(state, _hyp_thread, [instance, runs_, gens, _jeton(state)],
-                         _hyp_status, [], period=1000)
-
-
-def go_hyp_from_case(state):
-    if state.case:
-        state.hyp_case = state.case
-    navigate(state, "hypotheses")
-
-
-# ════════════════════════════════════════════════════════════════════════════
-#  Callbacks : scénarios (interface en français, sans composants génériques)
-# ════════════════════════════════════════════════════════════════════════════
-
-def _scen_label(sc) -> str:
-    return f"{sc.name} · {sc.creation_date:%d/%m/%Y %H:%M} · {sc.id[-6:]}"
-
-
-def _scen_map() -> dict:
-    scs = sorted(tp.get_scenarios(), key=lambda s: s.creation_date, reverse=True)
-    return {_scen_label(s): s.id for s in scs}
-
-
-def _scen_params_frame(p: dict) -> pd.DataFrame:
-    if not p:
-        return pd.DataFrame(columns=["paramètre", "valeur"])
-    noms = {"source": "Source des données", "classe": "Classe (Pisinger)", "n": "Nombre d'objets",
-            "seed": "Graine aléatoire", "fichier": "Fichier d'instance", "methodes": "Méthodes (codes)",
-            "runs": "Exécutions par variante d'AG", "generations": "Générations", "milp_time": "Limite PLNE (s)"}
-    rows = []
-    for k, lab in noms.items():
-        if k in p:
-            v = p[k]
-            if k == "fichier" and p.get("source") == B.SOURCES[0]:
+        existants = {sc.name for sc in tp.get_scenarios()}
+        for sc_def in SF.SCENARIOS:
+            nom = f"[figé] {SF.etiquette(sc_def)}"
+            if sc_def["type"] != "compare" or nom in existants:
                 continue
-            if k in ("classe", "n", "seed") and p.get("source") != B.SOURCES[0]:
-                continue
-            rows.append((lab, ", ".join(v) if isinstance(v, list) else str(v)))
-    return pd.DataFrame(rows, columns=["paramètre", "valeur"])
-
-
-def _scen_summary_frame() -> pd.DataFrame:
-    rows = []
-    for s in sorted(tp.get_scenarios(), key=lambda s: s.creation_date, reverse=True):
-        r = s.resultats.read() if s.resultats.is_ready_for_reading else None
-        if r is None or len(r) == 0:
-            rows.append((s.name, f"{s.creation_date:%d/%m %H:%M}", "non exécuté", "n.d.", np.nan))
-            continue
-        b = r.sort_values("écart moyen (%)").iloc[0]
-        rows.append((s.name, f"{s.creation_date:%d/%m %H:%M}", "exécuté", b["méthode"],
-                     float(b["écart moyen (%)"])))
-    return format_table(pd.DataFrame(rows, columns=["scénario", "créé le", "état", "meilleure méthode",
-                                                    "écart (%)"]))
-
-
-scen_map = _scen_map()
-scen_lov = list(scen_map)
-scen_sel = scen_lov[0] if scen_lov else None
-scen_params = pd.DataFrame(columns=["paramètre", "valeur"])
-SCEN_RES_COLS = ["code", "méthode", "valeur moyenne", "meilleure valeur", "écart moyen (%)", "temps moyen (s)",
-                 "exécutions"]
-scen_results = pd.DataFrame(columns=SCEN_RES_COLS)
-scen_best = {}
-scen_conv_fig = neutral_layout(go.Figure())
-scen_ready = False
-scen_state = "Aucun scénario sélectionné."
-scen_summary, scen_summary_best = _scen_summary_frame()
-scen_count = len(scen_lov)
-
-
-def cell_best_summary(state, value, index, row, column_name):
-    return "cell-best" if _is_best(value, state.scen_summary_best.get(column_name)) else ""
-
-
-summary_props = {"cell_class_name[écart (%)]": cell_best_summary}
-
-
-def _refresh_scenarios(state, select: str | None = None):
-    m = _scen_map()
-    state.scen_map = m
-    state.scen_lov = list(m)
-    state.scen_count = len(m)
-    state.scen_summary, state.scen_summary_best = _scen_summary_frame()
-    if select is not None:
-        state.scen_sel = select
-    elif state.scen_sel not in m:
-        state.scen_sel = state.scen_lov[0] if state.scen_lov else None
-    on_scenario(state)
-
-
-def _current_scenario(state):
-    sid = state.scen_map.get(state.scen_sel) if state.scen_sel else None
-    return tp.get(sid) if sid else None
-
-
-def on_scenario(state):
-    sc = _current_scenario(state)
-    if sc is None:
-        state.scen_params = pd.DataFrame(columns=["paramètre", "valeur"])
-        state.scen_ready = False
-        state.scen_state = "Aucun scénario sélectionné."
-        return
-    p = sc.parametres.read() if sc.parametres.is_ready_for_reading else {}
-    state.scen_params = _scen_params_frame(p or {})
-    if sc.resultats.is_ready_for_reading and sc.resultats.read() is not None:
-        r = sc.resultats.read()
-        cols = [c for c in ["code", "méthode", "valeur moyenne", "meilleure valeur", "écart moyen (%)",
-                            "temps moyen (s)", "exécutions"] if c in r.columns]
-        out, best = format_table(r[cols])
-        state.scen_best = best
-        state.scen_results = out
-        conv = sc.convergence.read()
-        state.scen_conv_fig = (convergence_fig(conv) if conv is not None and len(conv.columns) > 1
-                               else neutral_layout(go.Figure()))
-        state.scen_ready = True
-        state.scen_state = f"Exécuté : dernière écriture des résultats : {sc.resultats.last_edit_date:%d/%m/%Y %H:%M}."
-    else:
-        state.scen_ready = False
-        state.scen_state = "Non exécuté : cliquez sur « Exécuter le scénario »."
+            sc = tp.create_scenario(SCENARIO_CFG, name=nom)
+            sc.parametres.write(SF.parametres_effectifs(sc_def, FICHIERS_OR))
+            sc.add_tag("figé")
+    except Exception:  # noqa: BLE001  (les fiches restent consultables sans l'enregistrement Taipy)
+        pass
+    _FIGES_PRETS = True
 
 
 def on_init(state):
-    _refresh_scenarios(state)
+    assurer_scenarios_figes()
+    on_sf(state)
 
 
-def create_scenario(state):
-    sc = tp.create_scenario(SCENARIO_CFG, name=f"{state.inst.name} ({len(state.methods_sel)} méthodes)")
-    p = dict(_params(state))
-    p.update({"methodes": [LABEL2KEY[m] for m in state.methods_sel], "runs": int(state.runs),
-              "generations": int(state.generations), "milp_time": float(state.milp_time)})
-    sc.parametres.write(p)
-    _refresh_scenarios(state, _scen_label(sc))
-    notify(state, "info", "Scénario enregistré : ouvrez la page « Scénarios » pour l'exécuter.")
+sf_lov = [SF.etiquette(x) for x in SF.SCENARIOS]
+sf_map = {SF.etiquette(x): x["id"] for x in SF.SCENARIOS}
+sf_sel = sf_lov[0]
+SF_RES_COLS = ["méthode", "référence du mémoire (écart %)", "reproduction (écart %)", "valeur moyenne obtenue", "temps moyen (s)"]
+sf_titre = sf_question = sf_protocole = sf_attendu = sf_ref_txt = sf_campagne = ""
+sf_type = "compare"
+sf_params = pd.DataFrame(columns=["paramètre", "valeur"])
+sf_ref = pd.DataFrame(columns=["méthode", "écart moyen (%)"])
+sf_res = pd.DataFrame(columns=SF_RES_COLS)
+SF_HIST_COLS = ["épisode", "valeur obtenue", "exploration ε", "part de UX + BF3 (%)"]
+sf_hist = pd.DataFrame(columns=SF_HIST_COLS)
+sf_ref_n = 0
+sf_conv_fig = neutral_layout(go.Figure())
+sf_done = False
+sf_msg = "Choisissez une expérience puis cliquez sur « Lancer la reproduction »."
+sf_lecture = ""
+sf_run_id = ""
 
 
-def _submit_thread(sid):
-    tp.submit(tp.get(sid), wait=True)
-    return sid
+def _sf_courant() -> dict:
+    return SF.PAR_ID[sf_map[sf_sel]]
 
 
-def _submit_status(state, status, result=None):
+def on_sf(state):
+    sc = SF.PAR_ID[state.sf_map[state.sf_sel]]
+    p = SF.parametres_effectifs(sc, FICHIERS_OR)
+    state.sf_titre, state.sf_question, state.sf_protocole = sc["titre"], sc["question"], sc["protocole"]
+    state.sf_attendu, state.sf_campagne, state.sf_type = sc["attendu"], sc["campagne"], sc["type"]
+    state.sf_params = SF.table_parametres(p)
+    ref = SF.reference_de(sc["id"])
+    if len(ref):
+        state.sf_ref = pd.DataFrame({"méthode": ref["méthode"], "écart moyen (%)": ref["écart moyen (%)"].map(fr)})
+        state.sf_ref_txt = f"Résultat de référence (campagne complète) : {ref['périmètre'].iloc[0]}."
+    else:
+        state.sf_ref = pd.DataFrame(columns=["méthode", "écart moyen (%)"])
+        state.sf_ref_txt = sc.get("reference_texte", "")
+    state.sf_ref_n = len(ref)
+    state.sf_res = pd.DataFrame(columns=SF_RES_COLS)
+    state.sf_hist = pd.DataFrame(columns=SF_HIST_COLS)
+    state.sf_conv_fig = neutral_layout(go.Figure())
+    state.sf_done = False
+    state.sf_lecture = ""
+    state.sf_msg = "Cliquez sur « Lancer la reproduction » pour refaire cette étape en version réduite."
+
+
+def _sf_thread(sid, jeton):
+    sc = SF.PAR_ID[sid]
+    p = SF.parametres_effectifs(sc, FICHIERS_OR)
+    if sc["type"] == "pretrain":
+        return RS.protege("pretrain_demo", episodes=p["episodes"], classe=p["classe"], n=p["n"], seed=p["seed"],
+                          generations=p["generations"], jeton=jeton)
+    inst_ = B.build_instance(p)
+    return RS.protege("compare", inst_, p["methodes"], runs=p["runs"], generations=p["generations"],
+                      milp_time=p["milp_time"], jeton=jeton)
+
+
+def _sf_status(state, status, result=None):
     if not isinstance(status, bool):
-        state.scen_state = f"Exécution en cours… ({status} s écoulées)"
+        state.sf_msg = _en_cours("Reproduction en cours…", status, state.estim)
         return
     state.busy = False
-    if not status:
-        state.scen_state = "L'exécution du scénario a échoué ou a été arrêtée (limites de ressources ou arrêt demandé)."
-        notify(state, "error", "L'exécution du scénario a échoué ou a été arrêtée.")
+    if not status or _echec(state, result, "sf_msg"):
+        if not status:
+            state.sf_msg = "La reproduction a échoué."
+            notify(state, "error", "La reproduction a échoué.")
         return
-    try:
-        _refresh_scenarios(state)
-    except Exception as e:  # noqa: BLE001
-        notify(state, "error", f"Résultats illisibles : {e}")
-        return
-    notify(state, "success", "Scénario exécuté.")
+    sc = SF.PAR_ID[state.sf_run_id]
+    if sc["type"] == "pretrain":
+        h, info = result
+        state.sf_hist = pd.DataFrame({"épisode": h["épisode"], "valeur obtenue": h["valeur obtenue"].map(lambda v: fr(v, 0)),
+                                     "exploration ε": h["exploration ε"].map(lambda v: fr(v, 3)),
+                                     "part de UX + BF3 (%)": h["part de UX + BF3 (%)"].map(lambda v: fr(v, 1))})
+        fig = go.Figure(go.Scatter(x=h["épisode"], y=h["exploration ε"], mode="lines+markers", name="exploration ε",
+                                   line=dict(width=3, color="#2a78d6")))
+        fig.add_trace(go.Scatter(x=h["épisode"], y=h["part de UX + BF3 (%)"] / 100, mode="lines+markers",
+                                 name="part de UX + BF3", line=dict(width=3, color="#1baf7a")))
+        state.sf_conv_fig = neutral_layout(fig, 380, xaxis_title="épisode", yaxis_title="proportion",
+                                           legend=dict(orientation="h", y=-0.3))
+        state.sf_lecture = (f"{info['états visités']} états sur {info['états au total']} ont été visités pendant cette "
+                            f"reproduction (le mémoire en compte 15 sur 27 avec 48 épisodes).")
+    else:
+        res, conv, _ = result
+        ref = SF.reference_de(sc["id"]).set_index("code")["écart moyen (%)"]
+        out = pd.DataFrame({"méthode": res["méthode"],
+                            "référence du mémoire (écart %)": [fr(ref[c]) if c in ref.index else "n.d." for c in res["code"]],
+                            "reproduction (écart %)": res["écart moyen (%)"].map(fr),
+                            "valeur moyenne obtenue": res["valeur moyenne"].map(lambda v: fr(v, 1)),
+                            "temps moyen (s)": res["temps moyen (s)"].map(lambda v: fr(v, 2))})
+        state.sf_res = out
+        state.sf_conv_fig = convergence_fig(conv) if len(conv.columns) > 1 else neutral_layout(go.Figure())
+        egalites = int((res["écart moyen (%)"].abs() < 5e-5).sum())
+        mesure = ("Ici l'écart est mesuré à la meilleure valeur obtenue parmi les méthodes lancées, sur une seule "
+                  "instance et peu de graines : les décimales ne sont donc pas celles de la campagne complète "
+                  "(mesurées à la meilleure valeur connue sur 90 exécutions par méthode).")
+        if egalites == len(res):
+            state.sf_lecture = (f"Les {egalites} méthodes atteignent ici la même valeur : cette reproduction réduite ne "
+                                f"permet pas de les départager sur la valeur finale ; seule la courbe de convergence "
+                                f"montre une différence de rapidité. {mesure} Le classement de la campagne complète "
+                                f"vient des 90 exécutions par méthode.")
+        else:
+            meilleur = res.sort_values("écart moyen (%)").iloc[0]["méthode"]
+            state.sf_lecture = f"Meilleure méthode sur cette reproduction : {meilleur}. {mesure} C'est l'ordre des méthodes qui se compare."
+            if egalites > 1:
+                state.sf_lecture += f" {egalites} méthodes atteignent la même meilleure valeur et ne se départagent pas."
+    state.sf_done = True
+    state.sf_msg = "Reproduction terminée."
+    notify(state, "success", "Reproduction terminée.")
 
 
-def run_scenario(state):
-    sc = _current_scenario(state)
-    if sc is None or state.busy:
+def run_sf(state):
+    if state.busy:
         return
-    p = dict(sc.parametres.read() or {})
+    sc = SF.PAR_ID[state.sf_map[state.sf_sel]]
+    p = SF.parametres_effectifs(sc, FICHIERS_OR)
     try:
-        inst_ = B.build_instance(p)
-        estimation = RS.estimer_comparaison(inst_, p.get("methodes", []), int(p.get("runs", 3)),
-                                            int(p.get("generations", 200)), float(p.get("milp_time", 30)))
+        if sc["type"] == "pretrain":
+            estimation = 6.0 * p["episodes"] * RS.LIMITES.facteur_machine
+        else:
+            estimation = RS.estimer_comparaison(B.build_instance(p), p["methodes"], p["runs"], p["generations"],
+                                                p["milp_time"])
     except Exception as e:  # noqa: BLE001
         notify(state, "error", f"Paramètres du scénario illisibles : {e}")
         return
-    if _refuser(state, estimation, "scen_state"):
+    if _refuser(state, estimation, "sf_msg"):
         return
-    p["_jeton"] = _jeton(state)
-    sc.parametres.write(p)
+    state.estim = estimation
+    state.sf_run_id = sc["id"]
     state.busy = True
-    state.scen_state = "Exécution lancée…"
-    invoke_long_callback(state, _submit_thread, [sc.id], _submit_status, [], period=1000)
-
-
-def delete_scenario(state):
-    sc = _current_scenario(state)
-    if sc is None or state.busy:
-        return
-    tp.delete(sc.id)
-    _refresh_scenarios(state)
-    notify(state, "info", "Scénario supprimé.")
+    state.sf_msg = f"Reproduction lancée (durée estimée ≈ {RS.duree_lisible(estimation)})…"
+    invoke_long_callback(state, _sf_thread, [sc["id"], _jeton(state)], _sf_status, [], period=1000)
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -898,117 +581,12 @@ root_md = """
 |>
 """
 
-accueil = Markdown("""
-<|part|class_name=hero|
-# L'apprentissage par renforcement peut-il améliorer l'algorithme génétique ?
+_ESSAI_INSTANCE = """
+# Essai libre
 
-Ce site présente les travaux d'un mémoire de **Master Recherche en Informatique**. Un **agent d'apprentissage par renforcement (Q-learning)** choisit, à chaque génération d'un **algorithme génétique**, les opérateurs de croisement et de mutation à appliquer pour résoudre le **problème du sac à dos**. Toutes les expériences sont reproductibles ici même, en quelques clics.
+<|Réglez une instance du sac à dos, choisissez les méthodes puis lancez une comparaison bornée : rien n'est enregistré sur le serveur, les résultats restent dans votre session (un export CSV est proposé). Une instance est un ensemble d'objets (poids, profit) et une capacité ; sa difficulté dépend surtout de la corrélation entre profits et poids.|text|class_name=lead|>
 
-<|part|class_name=logo-row|
-<|{logo_univ}|image|width=48px|height=60px|>
-<|{logo_eni}|image|width=80px|height=60px|>
-<|{logo_limad}|image|width=150px|height=60px|>
-<|{logo_gloria}|image|width=170px|height=60px|>
-|>
-|>
-
-<|part|class_name=callout|
-**Réponse courte.** Oui, mais pas pour la raison attendue : appris *pendant* une exécution, le Q-learning ne fait pas mieux qu'un choix **aléatoire** des opérateurs : le gain vient de leur **diversité**. En revanche, un agent **pré-entraîné** sur des instances faciles, puis **transféré**, devient la meilleure méthode apprise sur le sac à dos 0/1.
-|>
-
-## Résultats clés
-
-<|Écart moyen à l'optimum (%) sur 54 instances et 3 780 exécutions : plus l'écart est faible, meilleure est la méthode.|text|class_name=lead|>
-
-<|layout|columns=1 1 1 1|columns[mobile]=1 1|class_name=kpi-row|
-<|part|class_name=kpi-card|
-<|AG standard|text|class_name=kpi-label|>
-<|{kpi_std_txt}|text|class_name=kpi-value|>
-<|méthode de référence|text|class_name=kpi-delta neutral|>
-|>
-<|part|class_name=kpi-card|
-<|Opérateurs aléatoires|text|class_name=kpi-label|>
-<|{kpi_rand_txt}|text|class_name=kpi-value|>
-<|{d_rand_txt}|text|class_name=kpi-delta|>
-|>
-<|part|class_name=kpi-card|
-<|Q-learning en ligne|text|class_name=kpi-label|>
-<|{kpi_ql_txt}|text|class_name=kpi-value|>
-<|{d_ql_txt}|text|class_name=kpi-delta|>
-|>
-<|part|class_name=kpi-card kpi-highlight|
-<|Q-learning pré-entraîné|text|class_name=kpi-label|>
-<|{kpi_qlt_txt}|text|class_name=kpi-value|>
-<|{d_qlt_txt}|text|class_name=kpi-delta|>
-|>
-|>
-
-## Parcourir les travaux
-
-<|layout|columns=1 1 1|columns[mobile]=1|class_name=nav-grid|
-<|part|class_name=card nav-card|
-<|1 · Explorer|text|class_name=step|>
-
-### Le problème
-
-Générez une instance « facile » ou « difficile » et observez pourquoi l'heuristique gloutonne échoue sur les instances corrélées.
-
-<|Explorer une instance|button|on_action=go_instance|>
-|>
-<|part|class_name=card nav-card|
-<|2 · Comparer|text|class_name=step|>
-
-### En direct
-
-Lancez la programmation dynamique, le glouton et cinq variantes d'algorithme génétique sur la même instance, puis comparez leur convergence.
-
-<|Comparer les méthodes|button|on_action=go_comparaison|>
-|>
-<|part|class_name=card nav-card|
-<|3 · Comprendre|text|class_name=step|>
-
-### La politique apprise
-
-Visualisez ce que l'agent a appris : les opérateurs qu'il privilégie selon l'état de la recherche.
-
-<|Voir la politique|button|on_action=go_politique|>
-|>
-<|part|class_name=card nav-card|
-<|4 · Vérifier|text|class_name=step|>
-
-### Les résultats statistiques
-
-Tableaux, tests de Wilcoxon et de Friedman, figures commentées des quatre campagnes expérimentales.
-
-<|Voir les résultats|button|on_action=go_resultats|>
-|>
-<|part|class_name=card nav-card|
-<|5 · Appliquer|text|class_name=step|>
-
-### Les cas d'usage
-
-Budget communal, camion humanitaire, machines virtuelles, portefeuille : l'aide à la décision en pratique.
-
-<|Voir les cas d'usage|button|on_action=go_cas|>
-|>
-<|part|class_name=card nav-card|
-<|6 · Reproduire|text|class_name=step|>
-
-### Les scénarios
-
-Enregistrez une expérience complète, exécutez-la à nouveau quand vous le souhaitez et comparez les scénarios exécutés.
-
-<|Gérer les scénarios|button|on_action=go_scenarios|>
-|>
-|>
-
-<|part|class_name=footer|
-<|{PIED_TXT}|text|mode=markdown|>
-|>
-""")
-
-page_instance = Markdown("""
-# Explorer une instance
+<|Étape 1 · Instance|text|class_name=step|>
 
 <|Une instance du sac à dos est un ensemble d'objets (poids, profit) et une capacité. Sa difficulté dépend surtout de la corrélation entre profits et poids : plus elle est forte, plus les objets se ressemblent et plus le choix est délicat.|text|class_name=lead|>
 
@@ -1040,8 +618,6 @@ page_instance = Markdown("""
 
 <|{fichier}|selector|lov={fichiers}|dropdown|on_change=refresh_instance|class_name=fullwidth|>
 |>
-
-<|Comparer les méthodes sur cette instance|button|on_action=go_comparaison|class_name=fullwidth mt2|>
 |>
 
 <|part|
@@ -1073,22 +649,20 @@ page_instance = Markdown("""
 <|Caractéristiques détaillées de l'instance|expandable|expanded=False|class_name=mt2|
 <|{inst_desc}|table|show_all|width=100%|>
 |>
-""")
+"""
 
-page_compare = Markdown("""
-# Comparer les méthodes
+
+
+_ESSAI_COMPARAISON = """
+<|Étape 2 · Méthodes et lancement|text|class_name=step mt2|>
 
 <|Toutes les méthodes résolvent la même instance. Les variantes d'algorithme génétique disposent du même budget (100 individus × G générations) ; seule la façon de choisir les opérateurs change.|text|class_name=lead|>
 
 <|layout|columns=1 2|columns[mobile]=1|
 <|part|class_name=card|
-<|Étape 1 · Instance|text|class_name=step|>
+<|Instance : {inst_title} · {inst_n} objets, {inst_m} contrainte(s)|text|class_name=strong|>
 
-<|{inst_title}|text|class_name=strong|> · <|{inst_n}|text|> objets, <|{inst_m}|text|> contrainte(s)
-
-<|Changer d'instance|button|on_action=go_instance|>
-
-<|Étape 2 · Méthodes|text|class_name=step mt2|>
+<|Méthodes|text|class_name=step mt2|>
 
 <|{methods_sel}|selector|lov={method_lov}|multiple|mode=check|>
 
@@ -1106,17 +680,17 @@ page_compare = Markdown("""
 <|{milp_time}|number|>
 |>
 
-<|Étape 3 · Lancer|text|class_name=step mt2|>
+<|Lancer|text|class_name=step mt2|>
 
 <|Lancer la comparaison|button|on_action=run_compare|active={not busy}|class_name=fullwidth plain|>
-
-<|Enregistrer comme scénario|button|on_action=create_scenario|class_name=fullwidth mt1|>
 
 <|part|render={busy}|
 <|progress|>
 
 <|Arrêter le calcul|button|on_action=stop_calc|class_name=fullwidth mt1|>
 |>
+
+<|Télécharger les résultats (CSV)|button|on_action=export_csv|active={has_results}|class_name=fullwidth mt1|>
 
 <|{status_msg}|text|class_name=caption|>
 |>
@@ -1144,6 +718,29 @@ Les résultats apparaîtront ici : tableau comparatif, courbes de convergence et
 |>
 |>
 
+<|part|render={case_done}|class_name=card mt2|
+### Solution retenue pour ce cas d'usage
+
+<|layout|columns=1 1|columns[mobile]=1 1|class_name=kpi-row|
+<|part|class_name=kpi-card|
+<|Objets retenus|text|class_name=kpi-label|>
+<|{case_n_sel}|text|class_name=kpi-value|>
+|>
+<|part|class_name=kpi-card|
+<|Valeur totale|text|class_name=kpi-label|>
+<|{case_value_txt}|text|class_name=kpi-value|>
+|>
+|>
+
+<|part|class_name=callout callout-success mt1|
+<|{case_summary}|text|mode=markdown|>
+|>
+
+<|Liste des objets retenus|expandable|expanded=False|
+<|{case_selection}|table|width=100%|show_all|height=480px|>
+|>
+|>
+
 <|{vue}|toggle|lov={vues}|class_name=mt2 view-switch|>
 
 <|part|render={vue == "Convergence"}|class_name=card mt1|
@@ -1168,227 +765,24 @@ Les résultats apparaîtront ici : tableau comparatif, courbes de convergence et
 |>
 |>
 |>
-""")
+"""
 
-page_policy = Markdown("""
-# Politique apprise par l'agent
+page_essai = Markdown(_ESSAI_INSTANCE + _ESSAI_COMPARAISON)
 
-<|part|class_name=callout|
-La Q-table a été apprise **hors ligne**, uniquement sur des instances **faciles** (classes UC, WC, SS ; 100 à 200 objets), puis réutilisée sur les instances difficiles, plus grandes, et sur le sac à dos multidimensionnel : elle sert de point de départ à chaque exécution, l'agent continuant de l'ajuster pendant celle-ci sans conserver ces ajustements d'une exécution à l'autre.
-|>
 
-<|part|class_name=card section|
-## 1 · Le principe
 
-À chaque génération, l'agent observe la **diversité** de la population, la **stagnation** du meilleur individu et l'**avancement** de la recherche (27 états), choisit l'un des **9 couples d'opérateurs**, puis reçoit comme récompense l'amélioration relative du meilleur individu.
+page_experiences = Markdown("""
+# Expériences reproductibles
 
-<|part|class_name=figure figure-medium|
-<|{img_boucle}|image|width=100%|class_name=img-clair|>
-<|{img_boucle_s}|image|width=100%|class_name=img-sombre|>
-|>
-|>
-
-<|part|class_name=card section|
-## 2 · Ce que l'agent choisit, selon la phase de la recherche
-
-Fréquence des 9 couples d'opérateurs au début, au milieu et à la fin de la recherche, pour trois classes d'instances et trois contrôleurs.
-
-<|part|class_name=figure|
-<|{img_politique}|image|width=100%|class_name=img-clair|>
-<|{img_politique_s}|image|width=100%|class_name=img-sombre|>
-|>
-
-<|part|class_name=interpretation|
-**Lecture.** Le Q-learning en ligne et le bandit UCB1 choisissent presque uniformément : ils n'apprennent rien en 200 générations. L'agent pré-entraîné privilégie le **croisement uniforme** (UX + BF3, UX + SWAP), la famille de la meilleure configuration fixe.
-|>
-|>
-
-<|part|class_name=card section|
-## 3 · Préférences de la Q-table, état par état
-
-Chaque ligne est un état (diversité · stagnation · avancement) ; la couleur indique la préférence relative de l'agent pour chaque couple d'opérateurs, de 0 (action la moins bonne) à 1 (action préférée). Les lignes vides correspondent aux états jamais visités pendant l'entraînement.
-
-<|chart|figure={q_fig}|>
-|>
-
-<|part|class_name=card section|
-## 4 · Dynamique de l'entraînement
-
-<|part|class_name=figure figure-medium|
-<|{img_training}|image|width=100%|class_name=img-clair|>
-<|{img_training_s}|image|width=100%|class_name=img-sombre|>
-|>
-
-<|part|class_name=interpretation|
-**Lecture.** À mesure que l'exploration diminue, la part du croisement uniforme avec mutation BF3 augmente.
-|>
-|>
-
-<|Valeurs numériques de la Q-table|expandable|expanded=False|class_name=mt2|
-<|{qtable}|table|width=100%|number_format=%.4f|show_all|height=520px|>
-|>
-""")
-
-page_results = Markdown("""
-# Résultats expérimentaux
-
-<|Choisissez une campagne : son résumé, ses indicateurs, ses figures commentées et ses tableaux statistiques s'affichent ci-dessous.|text|class_name=lead|>
-
-<|{campaign}|toggle|lov={campaign_names}|on_change=on_campaign|class_name=campaign-switch|>
-
-<|part|class_name=card mt2|
-<|{camp_resume}|text|class_name=body-text|>
-
-<|part|class_name=callout mt1|
-<|{camp_message}|text|>
-|>
-
-<|part|render={show_kpis}|
-<|layout|columns=1 1 1 1|columns[mobile]=1 1|class_name=kpi-row mt2|
-<|part|class_name=kpi-card|
-<|{k1t}|text|class_name=kpi-label|>
-<|{k1v}|text|class_name=kpi-value|>
-|>
-<|part|class_name=kpi-card|
-<|{k2t}|text|class_name=kpi-label|>
-<|{k2v}|text|class_name=kpi-value|>
-|>
-<|part|class_name=kpi-card|
-<|{k3t}|text|class_name=kpi-label|>
-<|{k3v}|text|class_name=kpi-value|>
-|>
-<|part|class_name=kpi-card|
-<|{k4t}|text|class_name=kpi-label|>
-<|{k4v}|text|class_name=kpi-value|>
-|>
-|>
-
-<|Écart moyen à la référence (%) : plus il est faible, meilleure est la méthode.|text|class_name=caption|>
-|>
-|>
-
-<|part|class_name=card mt2|
-## Figures
-
-<|{fig_title}|selector|lov={fig_titles}|dropdown|class_name=fullwidth|on_change=on_figure|>
-
-<|part|class_name=figure mt2|
-<|{fig_path}|image|width=100%|class_name=img-clair|>
-<|{fig_path_s}|image|width=100%|class_name=img-sombre|>
-|>
-
-<|part|class_name=interpretation|
-**Lecture.** <|{fig_interp}|text|>
-|>
-|>
-
-<|Écart moyen par classe et par méthode (tableau)|expandable|expanded=False|class_name=mt2|
-<|{camp_table}|table|width=100%|properties=camp_props|show_all|>
-
-<|Dans chaque ligne, la méthode dont l'écart est le plus faible est surlignée en vert.|text|class_name=caption|>
-|>
-
-<|Tests statistiques : Wilcoxon apparié (correction de Holm), taille d'effet A12, victoires/égalités/défaites|expandable|expanded=False|
-<|{camp_tests}|table|width=100%|number_format=%.4g|show_all|>
-|>
-""")
-
-page_cases = Markdown("""
-# Cas d'usage
-
-<|Quatre problèmes de décision concrets, modélisés comme des sacs à dos. Les données sont synthétiques (ordres de grandeur plausibles) et servent à illustrer la démarche.|text|class_name=lead|>
-
-<|layout|columns=1 3|columns[mobile]=1|
-<|part|class_name=card|
-### Choisir un cas
-
-<|{case}|selector|lov={cases}|on_change=load_case|class_name=fullwidth|>
-
-<|Résoudre|button|on_action=solve_case|active={not busy}|class_name=fullwidth plain mt2|>
-
-<|part|render={busy}|
-<|progress|>
-
-<|Arrêter le calcul|button|on_action=stop_calc|class_name=fullwidth mt1|>
-|>
-
-<|{case_msg}|text|class_name=caption|>
-
-<|Méthodes lancées : glouton, PLNE (solveur exact), AG standard et AG + Q-learning pré-entraîné.|text|class_name=caption|>
-
-<|Vérifier les hypothèses sur ce cas|button|on_action=go_hyp_from_case|class_name=fullwidth mt2|>
-|>
-<|part|class_name=card|
-## <|{case_title}|text|>
-
-<|{case_desc}|text|class_name=body-text|>
-
-<|part|render={case_done}|
-<|layout|columns=1 1|columns[mobile]=1 1|class_name=kpi-row mt2|
-<|part|class_name=kpi-card|
-<|Objets retenus|text|class_name=kpi-label|>
-<|{case_n_sel}|text|class_name=kpi-value|>
-|>
-<|part|class_name=kpi-card|
-<|Valeur totale|text|class_name=kpi-label|>
-<|{case_value_txt}|text|class_name=kpi-value|>
-|>
-|>
-
-<|part|class_name=callout callout-success mt1|
-<|{case_summary}|text|mode=markdown|>
-|>
-
-<|{case_result}|table|width=100%|properties=case_props|show_all|>
-
-<|La meilleure valeur de chaque colonne est surlignée en vert.|text|class_name=caption|>
-|>
-|>
-|>
-
-<|Pourquoi la PLNE obtient-elle presque toujours la meilleure solution ?|expandable|expanded=False|class_name=mt2|
-<|part|class_name=body-text|
-La **PLNE** (programmation linéaire en nombres entiers, résolue par le solveur HiGHS par séparation et évaluation) est une méthode **exacte** : lorsqu'elle termine, elle **prouve** que sa solution est optimale. Les cas d'usage comptent de 120 à 400 objets et au plus 3 ressources ; à cette taille, le solveur trouve et prouve l'optimum en moins de 2 secondes. Aucune heuristique ne peut faire mieux que l'optimum : au mieux, elle l'égale : c'est le cas de l'AG sur le budget communal et, souvent, sur le portefeuille.
-
-Ce résultat est donc **attendu** et conforme aux conclusions du mémoire (hypothèse H4) : sur des sacs à dos de taille modérée, les méthodes exactes dominent. L'intérêt de l'AG piloté par apprentissage apparaît lorsque les méthodes exactes atteignent leurs limites : capacités gigantesques où la programmation dynamique est inapplicable et où la PLNE ne termine pas en 60 s (instances de Jooken et al., 2022, sur lesquelles tous les AG font mieux que la PLNE), très grandes tailles, contraintes non linéaires ou temps de réponse imposé. L'objectif de ces cas d'usage est de montrer la démarche et d'évaluer honnêtement l'écart des heuristiques à l'optimum, y compris l'échec du cas « machines virtuelles ».
-|>
-|>
-
-<|Objets retenus par la solution affichée|expandable|expanded=False|
-<|{case_selection}|table|width=100%|show_all|height=480px|>
-|>
-
-<|Tous les objets disponibles|expandable|expanded=False|
-<|{case_items}|table|width=100%|show_all|height=480px|>
-|>
-""")
-
-page_hypotheses = Markdown("""
-# Vérifier les hypothèses sur un cas réel
-
-<|Les quatre hypothèses de recherche (H1 à H4) ont été évaluées dans le mémoire sur 143 instances de référence. Cette page permet de les confronter à un cas d'usage concret : un seul calcul exécute toutes les méthodes nécessaires, avec les mêmes graines aléatoires, puis établit un verdict pour chaque hypothèse à l'aide de tests statistiques appariés.|text|class_name=lead|>
+<|Chaque fiche est une étape clé d'une expérience du mémoire, préparée par l'auteur : question, protocole, paramètres et résultat de référence sont figés. Vous pouvez lancer la reproduction en version réduite pour voir comment nous avons procédé ; vous ne pouvez ni créer, ni modifier, ni supprimer d'expérience, et rien n'est enregistré sur le serveur.|text|class_name=lead|>
 
 <|layout|columns=1 2|columns[mobile]=1|
 <|part|class_name=card|
-<|Étape 1 · Cas|text|class_name=step|>
+### Choisir une expérience
 
-<|{hyp_case}|selector|lov={hyp_cases}|class_name=fullwidth|>
+<|{sf_sel}|selector|lov={sf_lov}|on_change=on_sf|class_name=fullwidth scen-list|height=360px|>
 
-<|L'option « Instance courante » reprend l'instance choisie dans la page Instance (par exemple une instance de Jooken à capacité 10⁸ pour tester la seconde partie de H4).|text|class_name=caption|>
-
-<|Étape 2 · Paramètres|text|class_name=step mt2|>
-
-<|Exécutions appariées par variante d'AG : {hyp_runs}|text|class_name=field-label|>
-
-<|{hyp_runs}|slider|min=5|max=20|class_name=fullwidth|>
-
-<|Générations : {hyp_gens}|text|class_name=field-label|>
-
-<|{hyp_gens}|slider|min=50|max=500|step=50|class_name=fullwidth|>
-
-<|Étape 3 · Lancer|text|class_name=step mt2|>
-
-<|Vérifier les quatre hypothèses|button|on_action=run_hyp|active={not busy}|class_name=fullwidth plain|>
+<|Lancer la reproduction|button|on_action=run_sf|active={not busy}|class_name=fullwidth plain mt2|>
 
 <|part|render={busy}|
 <|progress|>
@@ -1396,107 +790,19 @@ page_hypotheses = Markdown("""
 <|Arrêter le calcul|button|on_action=stop_calc|class_name=fullwidth mt1|>
 |>
 
-<|{hyp_status}|text|class_name=caption|>
-
-<|Méthodes exécutées : AG standard, AG opérateurs aléatoires, AG + Q-learning en ligne et pré-entraîné, AG fixe UX + BF3 (graines 0 à k − 1), programmation dynamique, PLNE (limite de 60 s puis limite égale au temps de l'AG pré-entraîné) et glouton. Durée : une à trois minutes selon le cas.|text|class_name=caption|>
-|>
-
-<|part|
-<|part|render={not hyp_done}|class_name=card empty-state|
-### Verdicts
-
-Les verdicts apparaîtront ici : un tableau de synthèse pour H1 à H4, puis, pour chaque hypothèse, les tests statistiques qui la fondent. Un test est jugé significatif lorsque la valeur p du test de Wilcoxon apparié unilatéral est inférieure à 0,05.
-|>
-
-<|part|render={hyp_done}|
-<|part|class_name=card|
-### Synthèse
-
-<|{hyp_context}|text|class_name=caption|>
-
-<|{hyp_summary}|table|width=100%|properties=hyp_sum_props|show_all|class_name=mt1|>
-|>
-
-<|{hyp_sel}|toggle|lov={hyp_names}|on_change=on_hyp_sel|class_name=mt2 view-switch|>
-
-<|part|class_name=card mt1|
-<|part|class_name=callout|
-**<|{hyp_sel}|text|>.** <|{hyp_statement}|text|>
-|>
-
-<|part|render={hyp_class == "ok"}|class_name=verdict verdict-ok|
-<|{hyp_verdict}|text|>
-|>
-<|part|render={hyp_class == "partial"}|class_name=verdict verdict-partial|
-<|{hyp_verdict}|text|>
-|>
-<|part|render={hyp_class == "ko"}|class_name=verdict verdict-ko|
-<|{hyp_verdict}|text|>
-|>
-
-<|{hyp_expl}|text|class_name=body-text mt1|>
-
-<|{hyp_tests}|table|width=100%|properties=hyp_tests_props|show_all|class_name=mt1|>
-
-<|Verdict établi dans le mémoire, sur l'ensemble des campagnes : {hyp_memoire}.|text|class_name=caption|>
-|>
-|>
-|>
-|>
-
-<|part|render={hyp_done}|
-<|Écarts de toutes les méthodes sur ce cas|expandable|expanded=False|class_name=mt2|
-<|{hyp_methods}|table|width=100%|properties=hyp_methods_props|show_all|>
-
-<|Écart à la valeur de référence (optimum prouvé par la méthode exacte lorsqu'elle aboutit). La meilleure valeur de chaque colonne est surlignée en vert.|text|class_name=caption|>
-|>
-|>
-
-<|Comment lire ces verdicts ?|expandable|expanded=False|
-<|part|class_name=body-text|
-Chaque variante d'algorithme génétique est exécutée avec les mêmes graines ; les écarts sont donc **appariés** graine par graine. Le test de Wilcoxon unilatéral vérifie si la méthode cible obtient des écarts plus faibles que l'autre ; la colonne V/E/D compte les graines où la cible gagne, fait jeu égal ou perd.
-
-Un verdict obtenu sur **un seul cas** et quelques exécutions n'a pas la portée des campagnes du mémoire : il illustre l'hypothèse sur un problème concret et peut la contredire localement : c'est le cas du placement de machines virtuelles, où l'AG standard fait mieux que les variantes pilotées. Avec 5 exécutions, la plus petite valeur p atteignable est 0,03 ; au moins 8 exécutions sont conseillées.
-|>
-|>
-""")
-
-page_scenarios = Markdown("""
-# Scénarios
-
-<|Un scénario enregistre une expérience complète (instance, méthodes et paramètres) pour l'exécuter à nouveau ou la comparer plus tard. Son exécution enchaîne deux tâches : construire l'instance, puis résoudre avec chaque méthode ; les résultats restent enregistrés avec le scénario.|text|class_name=lead|>
-
-<|layout|columns=1 2|columns[mobile]=1|
-<|part|class_name=card|
-### 1 · Choisir un scénario
-
-<|{scen_count} scénario(s) enregistré(s)|text|class_name=caption|>
-
-<|{scen_sel}|selector|lov={scen_lov}|on_change=on_scenario|class_name=fullwidth scen-list|height=320px|>
-
-<|Exécuter le scénario|button|on_action=run_scenario|active={not busy and scen_sel is not None}|class_name=fullwidth plain mt2|>
-
-<|Supprimer|button|on_action=delete_scenario|active={not busy and scen_sel is not None}|class_name=fullwidth mt1 danger|>
-
-<|part|render={busy}|
-<|progress|>
-
-<|Arrêter le calcul|button|on_action=stop_calc|class_name=fullwidth mt1|>
-|>
-
-### 2 · Créer un scénario
-
-<|Le bouton ci-dessous enregistre l'instance et les méthodes actuellement choisies (pages « Instance » et « Comparaison »).|text|class_name=caption|>
-
-<|Nouveau scénario|button|on_action=create_scenario|class_name=fullwidth mt1|>
+<|{sf_msg}|text|class_name=caption|>
 |>
 
 <|part|class_name=card|
-### Scénario sélectionné
+<|{sf_campagne}|text|class_name=step|>
 
-<|{scen_state}|text|class_name=caption|>
+<|{sf_titre}|text|class_name=strong sf-titre|>
 
-<|part|class_name=pipeline|
+<|**Question.** {sf_question}|text|mode=markdown|>
+
+<|**Protocole.** {sf_protocole}|text|mode=markdown|>
+
+<|part|render={sf_type != "pretrain"}|class_name=pipeline|
 <|Paramètres|text|class_name=pipe-node pipe-data|>
 <|→|text|class_name=pipe-arrow|>
 <|Construire l'instance|text|class_name=pipe-node pipe-task|>
@@ -1507,37 +813,51 @@ page_scenarios = Markdown("""
 <|→|text|class_name=pipe-arrow|>
 <|Résultats + convergence|text|class_name=pipe-node pipe-data|>
 |>
+<|part|render={sf_type == "pretrain"}|class_name=pipeline|
+<|Paramètres|text|class_name=pipe-node pipe-data|>
+<|→|text|class_name=pipe-arrow|>
+<|Instance d'entraînement|text|class_name=pipe-node pipe-task|>
+<|→|text|class_name=pipe-arrow|>
+<|Épisodes de Q-learning|text|class_name=pipe-node pipe-task|>
+<|→|text|class_name=pipe-arrow|>
+<|Table Q apprise|text|class_name=pipe-node pipe-data|>
+|>
 
-<|Graphe des tâches : les données (en gris) alimentent les tâches (en bleu). La construction de l'instance n'est pas refaite si les paramètres n'ont pas changé.|text|class_name=caption|>
+<|Graphe des tâches : les données (en gris) alimentent les tâches (en bleu).|text|class_name=caption|>
 
-<|{scen_params}|table|width=100%|show_all|class_name=mt1|>
+#### Paramètres figés
 
-<|part|render={scen_ready}|
-#### Résultats
+<|{sf_params}|table|width=100%|show_all|>
 
-<|{scen_results}|table|width=100%|properties=scen_props|show_all|>
+#### Référence
 
-<|chart|figure={scen_conv_fig}|>
+<|{sf_ref_txt}|text|class_name=caption|>
+
+<|part|render={sf_ref_n > 0}|
+<|{sf_ref}|table|width=100%|show_all|>
+|>
+
+<|part|render={sf_done}|
+#### Reproduction
+
+<|part|render={sf_type != 'pretrain'}|
+<|{sf_res}|table|width=100%|show_all|>
+|>
+
+<|part|render={sf_type == 'pretrain'}|
+<|{sf_hist}|table|width=100%|show_all|>
+|>
+
+<|chart|figure={sf_conv_fig}|>
+
+<|{sf_lecture}|text|class_name=caption|>
+|>
+
+<|part|class_name=interpretation|
+<|**Ce qui doit être retrouvé.** {sf_attendu}|text|mode=markdown|>
 |>
 |>
 |>
-
-<|part|class_name=card mt2|
-### Comparer les scénarios
-
-<|{scen_summary}|table|width=100%|properties=summary_props|show_all|>
-
-<|Le scénario dont la meilleure méthode obtient l'écart le plus faible est surligné en vert. Les écarts ne sont comparables qu'entre scénarios portant sur la même instance.|text|class_name=caption|>
-|>
-""")
-
-page_comprendre = Html("""
-<h1>Comprendre l'algorithme</h1>
-<div class="card">
-<p>Cette page déroule, sur un exemple de cinq objets, les étapes de l'algorithme génétique (codage, évaluation, sélection, croisement, mutation, élitisme), puis la manière dont l'agent de Q-learning choisit le couple d'opérateurs à chaque génération. Les calculs se font dans votre navigateur : rien n'est envoyé au serveur.</p>
-<iframe class="anim-frame" src="/assets/animation/algorithme_pas_a_pas.html" title="Animation pas à pas de l'algorithme génétique et du pilotage par Q-learning" loading="lazy"></iframe>
-<p>L'exemple est volontairement minuscule et fixe ; les expériences réelles portent sur des centaines d'objets (voir les pages Comparaison et Résultats).</p>
-</div>
 """)
 
 page_about = Markdown("""
@@ -1577,9 +897,13 @@ Technologies : Python, NumPy, SciPy (solveur HiGHS), Pandas, Matplotlib et Plotl
 |>
 """)
 
-pages = {"/": root_md, "accueil": accueil, "comprendre": page_comprendre, "instance": page_instance, "comparaison": page_compare,
-         "politique": page_policy, "resultats": page_results, "cas_usage": page_cases,
-         "hypotheses": page_hypotheses, "scenarios": page_scenarios, "a_propos": page_about}
+page_presentation = Html(PRES.construire(GITHUB_URL, VERSION))
+pages = {"/": root_md, "presentation": page_presentation, "essai": page_essai, "experiences": page_experiences,
+         "a_propos": page_about,
+         # anciennes adresses : redirigées vers les pages qui absorbent leur contenu
+         "accueil": page_presentation, "comprendre": page_presentation, "politique": page_presentation,
+         "resultats": page_presentation, "hypotheses": page_presentation, "instance": page_essai,
+         "comparaison": page_essai, "cas_usage": page_experiences, "scenarios": page_experiences}
 
 stylekit = {"color_primary": "#1C5CAB", "color_secondary": "#1baf7a", "border_radius": 10,
             "font_family": FONT}
