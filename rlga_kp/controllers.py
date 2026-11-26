@@ -154,6 +154,41 @@ class QLearningController(Controller):
         return QLearningController(Q=d["Q"], use_instance_feature=d["use_instance_feature"], **kw)
 
 
+class PolicyFrequencyController(Controller):
+    """Témoin de F-02 : tire l'action selon des fréquences fixées, sans jamais lire l'état.
+
+    freqs : tableau (3, 9) (une distribution par phase de la recherche, mêmes seuils que l'agent)
+            ou (9,) (distribution unique) ;
+    by_instance : dictionnaire nom d'instance -> tableau (3, 9) ou (9,), prioritaire sur freqs
+            (sensibilité en « laisser-une-instance-dehors »).
+    """
+
+    def __init__(self, freqs=None, by_instance=None, name=None):
+        if freqs is None and not by_instance:
+            raise ValueError("fréquences manquantes")
+        self.freqs = None if freqs is None else self._norm(freqs)
+        self.by_instance = {k: self._norm(v) for k, v in (by_instance or {}).items()}
+        self.name = name or "AG + fréquences de la politique"
+        self.cur = self.freqs
+
+    @staticmethod
+    def _norm(f):
+        f = np.atleast_2d(np.asarray(f, dtype=float))
+        if f.shape[1] != N_ACTIONS or np.any(f < 0) or np.any(f.sum(axis=1) <= 0):
+            raise ValueError("fréquences invalides")
+        return f / f.sum(axis=1, keepdims=True)
+
+    def reset(self, inst, n_generations, rng):
+        super().reset(inst, n_generations, rng)
+        self.cur = self.by_instance.get(inst.name, self.freqs)
+        if self.cur is None:
+            raise ValueError(f"aucune fréquence pour l'instance {inst.name}")
+
+    def select(self, obs):
+        ph = _bin(obs["progress"], PROG_THRESHOLDS) if len(self.cur) == 3 else 0
+        return int(self.rng.choice(N_ACTIONS, p=self.cur[ph]))
+
+
 def make_controller(key: str, **kw) -> Controller:
     """Fabrique utilisée par les expériences et l'application Taipy."""
     if key == "GA":
@@ -167,7 +202,7 @@ def make_controller(key: str, **kw) -> Controller:
         return UCBController()
     if key == "GA-QL":
         return QLearningController(**kw)
-    if key.startswith("GA-QL-") and key not in ("GA-QL-T", "GA-QL-Tphi"):
+    if key.startswith("GA-QL-") and key not in ("GA-QL-T", "GA-QL-Tphi", "GA-QL-F", "GA-QL-F0"):
         return QLearningController(name=key, **kw)   # variantes d'hyperparamètres (exp. 0)
     if key == "GA-QL-T":
         return QLearningController.load(kw.pop("qtable"), eps_start=0.05, eps_end=0.05,
@@ -175,6 +210,23 @@ def make_controller(key: str, **kw) -> Controller:
     if key == "GA-QL-Tphi":
         return QLearningController.load(kw.pop("qtable"), eps_start=0.05, eps_end=0.05,
                                         name="AG + Q-learning (pré-entraîné, avec φ(I))", **kw)
+    # Version 1.0.4, F-01 : table Q_OOD copiée puis FIGÉE pendant le test (aucune mise à jour).
+    if key == "GA-QL-F":     # ε = 0,05 : seule différence avec GA-QL-T = l'absence d'apprentissage
+        return QLearningController.load(kw.pop("qtable"), eps_start=0.05, eps_end=0.05, learn=False,
+                                        name="AG + Q-learning (table figée)", **kw)
+    if key == "GA-QL-F0":    # ε = 0 : politique purement gloutonne de la table (dans les états jamais visités
+        # au pré-entraînement, dont la ligne est nulle, le choix est un tirage uniforme entre actions à égalité)
+        return QLearningController.load(kw.pop("qtable"), eps_start=0.0, eps_end=0.0, learn=False,
+                                        name="AG + Q-learning (table figée, glouton)", **kw)
+    # Version 1.0.4, F-02 : témoin sans état qui reproduit les fréquences d'actions de la politique.
+    if key == "GA-FREQ-P":   # une distribution par phase de la recherche (3 × 9)
+        return PolicyFrequencyController(kw.pop("freqs", None), by_instance=kw.pop("freq_by_instance", None),
+                                         name="AG + fréquences de la politique (par phase)")
+    if key == "GA-FREQ-G":   # une seule distribution globale (9)
+        f = kw.pop("freqs", None)
+        kw.pop("freq_by_instance", None)
+        return PolicyFrequencyController(None if f is None else np.asarray(f, float).reshape(-1, N_ACTIONS).mean(axis=0),
+                                         name="AG + fréquences de la politique (globales)")
     raise ValueError(key)
 
 
@@ -188,5 +240,9 @@ METHOD_LABELS = {
     "GA-QL": "AG + Q-learning",
     "GA-QL-T": "AG + Q-learning pré-entraîné",
     "GA-QL-Tphi": "AG + Q-learning pré-entraîné + φ(I)",
+    "GA-QL-F": "AG + Q-learning table figée",
+    "GA-QL-F0": "AG + Q-learning table figée (glouton)",
+    "GA-FREQ-P": "AG + fréquences de la politique (phase)",
+    "GA-FREQ-G": "AG + fréquences de la politique (globales)",
     "GA-FIX-UX+BF3": "AG meilleure config. fixe (oracle)",
 }

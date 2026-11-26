@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-25 10:36:57",
+  "commit": "3758a52a1458251b759bd9e068416fc862a6a9b9 (+ modifications non commitées)",
+  "python": "3.12.3",
+  "numpy": "2.5.3",
+  "pandas": "2.3.3",
+  "graines": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "configuration": {
+    "n_generations": 200,
+    "pop_size": 100
+  },
+  "qtable": "results/qtables/Q_OOD.json",
+  "campagne_origine": "e2_kp01_benchmarks",
+  "methodes": [
+    "GA-QL-F",
+    "GA-QL-F0"
+  ],
+  "duree_s": 906.7
+}

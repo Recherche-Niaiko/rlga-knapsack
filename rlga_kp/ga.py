@@ -48,6 +48,13 @@ class GAConfig:
     reward_mode: str = "improve"          # choix retenu après calibration (exp0, journal de bord)
     div_weight: float = 1.0
     div_target: float = 0.02
+    # Budget (campagne F-03) : "generations" (défaut, comportement historique) ou "temps" (temps processeur égal).
+    # En mode "temps", la progression observée est temps écoulé / time_budget, la boucle s'arrête à time_budget
+    # (ou à max_generations) ; est_generations (étalonnage préalable) fixe la décroissance de ε du Q-learning.
+    budget: str = "generations"
+    time_budget: float | None = None
+    max_generations: int = 1_000_000
+    est_generations: int | None = None
 
 
 @dataclass
@@ -63,6 +70,20 @@ class RunResult:
     actions: list = field(default_factory=list)        # action choisie à chaque génération
     rewards: list = field(default_factory=list)
     feasible: bool = True
+    elapsed: list = field(default_factory=list)        # temps processeur cumulé à chaque génération (mode « temps »)
+    generations: int = 0                               # générations réalisées
+
+
+def time_grid_curve(res: RunResult, budget: float, points: int = 50) -> np.ndarray:
+    """Meilleure valeur atteinte à chacun des `points` instants régulièrement espacés de ]0, budget]
+    (mode « temps » : les générations réalisées par seconde diffèrent selon la méthode).
+    Avant la fin de la première génération, la valeur de la première génération est reprise."""
+    el = np.asarray(res.elapsed, dtype=float)
+    cv = np.asarray(res.curve, dtype=float)
+    grid = budget * np.arange(1, points + 1) / points
+    idx = np.searchsorted(el, grid, side="right") - 1
+    return cv[np.clip(idx, 0, len(cv) - 1)]
+
 
 
 class GeneticAlgorithm:
@@ -81,6 +102,7 @@ class GeneticAlgorithm:
         w_sorted = self.W[:, self.add_order]
         self.suffix_min = np.minimum.accumulate(w_sorted[:, ::-1], axis=1)[:, ::-1]
         self.evaluations = 0
+        self._t0p = 0.0                           # origine du temps processeur (mode « temps »)
 
     # ── réparation (garantit la faisabilité) ────────────────────────────────
     def repair(self, X: np.ndarray) -> np.ndarray:
@@ -173,7 +195,11 @@ class GeneticAlgorithm:
         return float(np.mean(4.0 * p * (1.0 - p)))          # ∈ [0,1] ; 0 = population convergée
 
     def observation(self, gen, fit, best, stagnation, X) -> dict:
-        return {"gen": gen, "progress": gen / self.cfg.n_generations, "best": best,
+        if self.cfg.budget == "temps":
+            progress = min(1.0, (time.process_time() - self._t0p) / self.cfg.time_budget)
+        else:
+            progress = gen / self.cfg.n_generations
+        return {"gen": gen, "progress": progress, "best": best,
                 "mean": float(fit.mean()), "stagnation": stagnation,
                 "diversity": self.gene_diversity(X)}
 
@@ -181,18 +207,24 @@ class GeneticAlgorithm:
     def run(self, method_name: str | None = None) -> RunResult:
         t0 = time.perf_counter()
         cfg, P = self.cfg, self.cfg.pop_size
+        temps = cfg.budget == "temps"
+        if temps:
+            if not cfg.time_budget:
+                raise ValueError("budget='temps' exige time_budget > 0")
+            self._t0p = time.process_time()
+        n_loop = cfg.max_generations if temps else cfg.n_generations
         X = self.init_population()
         fit = self.evaluate(X)
         b = int(np.argmax(fit))
         best, best_x = float(fit[b]), X[b].copy()
         stagnation = 0
-        self.ctrl.reset(self.inst, cfg.n_generations, self.rng)
+        self.ctrl.reset(self.inst, (cfg.est_generations or cfg.n_generations) if temps else cfg.n_generations, self.rng)
         res = RunResult(method=method_name or self.ctrl.name, value=best, solution=best_x, time=0.0,
                         evaluations=0)
         n_off = P - cfg.elite_size
         n_pairs = (n_off + 1) // 2
         obs = self.observation(0, fit, best, stagnation, X)
-        for gen in range(cfg.n_generations):
+        for gen in range(n_loop):
             a = int(self.ctrl.select(obs))
             cx, mu = ACTIONS[a]
             par = self.tournament(fit, 2 * n_pairs)
@@ -227,9 +259,14 @@ class GeneticAlgorithm:
             res.diversity_curve.append(nobs["diversity"])
             res.actions.append(a)
             res.rewards.append(reward)
+            if temps:
+                res.elapsed.append(time.process_time() - self._t0p)
+                if res.elapsed[-1] >= cfg.time_budget:
+                    break
             if cfg.time_limit and time.perf_counter() - t0 > cfg.time_limit:
                 break
         res.value, res.solution = best, best_x
+        res.generations = len(res.curve)
         res.time = time.perf_counter() - t0
         res.evaluations = self.evaluations
         res.feasible = self.inst.is_feasible(best_x)

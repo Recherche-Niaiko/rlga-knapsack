@@ -89,6 +89,21 @@ git push && git push --tags
 
 L'action `.github/workflows/deploy.yml` met alors à jour l'application sur Render et la vitrine sur Hugging Face (prérequis : secrets `RENDER_DEPLOY_HOOK` et `HF_TOKEN` et variable `HF_SPACE`, voir `DEPLOIEMENT.md`). La version affichée en pied de page de l'application est lue dans `VERSION`.
 
+
+### Version 1.1.0 (27/11/2026, synchronisée avec le mémoire)
+
+`VERSION` (1.1.0) et `CHANGELOG.md` (section 1.1.0) sont déjà à jour. Depuis la branche `v1.0.4` :
+
+```bash
+git add -A
+git commit -m "feat: version 1.1.0, campagnes F-01 à F-03, application en trois pages et 66 tests"
+git checkout main && git merge --no-ff v1.0.4 -m "merge: version 1.1.0 (branche v1.0.4)"
+git tag -a v1.1.0 -m "Version 1.1.0"
+git push origin main --tags
+```
+
+Puis *Releases → Draft a new release* → étiquette `v1.1.0`, en reprenant la section 1.1.0 de `CHANGELOG.md`.
+
 ## 6. Dépôt privé du mémoire (facultatif)
 
 Le fichier `GIT_RECHERCHE/.gitignore` est déjà prêt : il exclut la clé d'API Zotero (`ZOTERO_REFERENCES/`), les dossiers contenant des articles ou des matériaux volumineux (`ETAT_DE_L_ART/`, `NOTES_DE_RECHERCHE_COFFRE_OBSIDIAN/`, `FORMATION_PRATIQUE/`, `OLD_PROJECTS/`, `SIMULATIONS/`, `VIDEOS_UTILES/`, `DATASETS/`), les matériaux de travail personnels (`BRAINSTORMINGS/`, `COMMUNICATIONS_EFFECTUÉES/`, `CVs/`, `FIGURES/`, `OLD_MEMOIRE/`), la réalisation (versionnée dans son propre dépôt), les fichiers auxiliaires LaTeX et les PDF horodatés des dossiers `versions/` (≈ 150 Mo ; supprimer la ligne `**/versions/` pour les versionner aussi). N'ajouter ensuite que les livrables :

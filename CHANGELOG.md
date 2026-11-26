@@ -3,7 +3,21 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numérotation : [SemVer](https://semver.org/lang/fr/) (MAJEUR.MINEUR.CORRECTIF).
 
 ## [Non publié]
+
+## [1.1.0] — 2026-11-27
+Version synchronisée avec le mémoire (corrections de la version 1.0.4 du manuscrit) : campagnes complémentaires F-01 à F-03 et application réorganisée en trois pages.
+
 ### Ajouté
+- Campagnes complémentaires F-01 (table Q figée : `GA-QL-F`, `GA-QL-F0`) et F-02 (témoin « fréquences de la politique » : `GA-FREQ-P`, `GA-FREQ-G`) : `experiments/complements.py`, `experiments/analyse_complements.py`, résultats dans `results/complements/` ; tests `tests/test_complements.py`.
+- Campagne F-03 (temps de calcul égal) : mode `budget="temps"` de l'algorithme génétique (`GAConfig.budget`, `time_budget`, `max_generations`, `est_generations`, `time_grid_curve`), script `experiments/f03_temps_egal.py` (4 cœurs physiques, étalonnage, contrôle séquentiel), tests `tests/test_budget_temps.py`. Campagne exécutée les 25 et 26/11/2026 en mode séquentiel (première exécution parallèle invalidée par son contrôle de cohérence et conservée dans `results/complements/f03_parallele_non_valide/`).
+- Application en trois pages : **Présentation** (page statique, sommaire d'ancres, cartes de résultats, animation dépliable), **Essai libre** (instance, méthodes, comparaison bornée, export CSV), **Expériences reproductibles** (sept scénarios figés SF-1 à SF-7 que le visiteur peut relire et reproduire en version réduite dans sa session ; aucune création, modification ni suppression) ; `app_taipy/presentation.py`, `scenarios_figes.py`, `preparer_references.py` ; tests `tests/test_scenarios_figes.py`.
+### Modifié
+- Application : retrait des pages Accueil, Comprendre, Politique apprise, Résultats, Cas d'usage, Hypothèses et Scénarios en écriture (anciennes adresses redirigées vers les trois pages) ; la page « À propos » reste accessible par le pied de page.
+- Essai libre, source « Cas d'usage réel » : bloc « Solution retenue » rétabli (nombre d'objets retenus, valeur totale, taux d'utilisation de chaque ressource, liste dépliable des objets), présent dans l'ancienne page Cas d'usage ; deux tests ajoutés (66 tests).
+### Corrigé
+- Expériences reproductibles : sur la fiche SF-1 (pré-entraînement), tableaux « Référence » et « Reproduction » vides (colonnes figées par le moteur d'interface) ; table de l'historique des épisodes séparée, table de référence masquée si vide.
+- Page Présentation : légende du tableau des limites qui répétait le titre de la section.
+### Ajouté (reproduction)
 - Scripts de reproduction : `experiments/e3_bis.py`, `experiments/e3_certifier.py`, `experiments/exp0_recompenses.py`, `experiments/exp0_configs_fixes.py` ; dossier `reproduction/` (étapes versionnées, manifeste des résultats du mémoire, orchestrateur `reproduire.py`) ; document `REPRODUCTION.md`.
 ### Modifié
 - E3 : écarts recalculés avec les optimums certifiés de la campagne E3-bis « longue » (aucune exécution de l'algorithme génétique relancée ; anciens fichiers conservés en `*_v1.0.1.csv`).
