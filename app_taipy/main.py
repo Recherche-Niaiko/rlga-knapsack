@@ -586,7 +586,7 @@ _ESSAI_INSTANCE = """
 
 <|Réglez une instance du sac à dos, choisissez les méthodes puis lancez une comparaison bornée : rien n'est enregistré sur le serveur, les résultats restent dans votre session (un export CSV est proposé). Une instance est un ensemble d'objets (poids, profit) et une capacité ; sa difficulté dépend surtout de la corrélation entre profits et poids.|text|class_name=lead|>
 
-<|Étape 1 · Instance|text|class_name=step|>
+## Étape 1 · Instance
 
 <|Une instance du sac à dos est un ensemble d'objets (poids, profit) et une capacité. Sa difficulté dépend surtout de la corrélation entre profits et poids : plus elle est forte, plus les objets se ressemblent et plus le choix est délicat.|text|class_name=lead|>
 
@@ -654,7 +654,7 @@ _ESSAI_INSTANCE = """
 
 
 _ESSAI_COMPARAISON = """
-<|Étape 2 · Méthodes et lancement|text|class_name=step mt2|>
+## Étape 2 · Méthodes et lancement
 
 <|Toutes les méthodes résolvent la même instance. Les variantes d'algorithme génétique disposent du même budget (100 individus × G générations) ; seule la façon de choisir les opérateurs change.|text|class_name=lead|>
 
@@ -662,7 +662,7 @@ _ESSAI_COMPARAISON = """
 <|part|class_name=card|
 <|Instance : {inst_title} · {inst_n} objets, {inst_m} contrainte(s)|text|class_name=strong|>
 
-<|Méthodes|text|class_name=step mt2|>
+<|Méthodes|text|class_name=intertitre|>
 
 <|{methods_sel}|selector|lov={method_lov}|multiple|mode=check|>
 
@@ -680,7 +680,7 @@ _ESSAI_COMPARAISON = """
 <|{milp_time}|number|>
 |>
 
-<|Lancer|text|class_name=step mt2|>
+<|Lancer|text|class_name=intertitre|>
 
 <|Lancer la comparaison|button|on_action=run_compare|active={not busy}|class_name=fullwidth plain|>
 
@@ -860,47 +860,10 @@ page_experiences = Markdown("""
 |>
 """)
 
-page_about = Markdown("""
-# À propos
-
-<|layout|columns=1 1|columns[mobile]=1|
-<|part|class_name=card|
-### Le projet
-
-**Intégration de l'apprentissage par renforcement dans l'algorithme génétique pour la résolution du problème de sac à dos complexe**, mémoire de Master Recherche en Informatique.
-
-- **Auteur** : RALAIVAO Niaiko Michaël
-- **Encadrement** : Pr MAHATODY Thomas ; Dr RABETAFIKA Louis Haja ; Dr RATOVONDRAHONA Alain Josué
-- **Établissement** : École Nationale d'Informatique, Université de Fianarantsoa
-- **Laboratoire** : LIMAD, équipe **GLoRIA** (Génie Logiciel et Recherche émergente en Intelligence Artificielle)
-
-### Documents
-
-<|{doc_resultats}|file_download|label=Analyse des résultats (PDF)|>
-
-<|{doc_discussion}|file_download|label=Discussion (PDF)|>
-|>
-<|part|class_name=card|
-### Architecture
-
-<|part|class_name=figure figure-theme|
-<|{img_archi}|image|width=100%|class_name=img-clair|>
-<|{img_archi_sombre}|image|width=100%|class_name=img-sombre|>
-|>
-
-### Code source et reproductibilité
-
-<|{CODE_TXT}|text|mode=markdown|>
-
-Technologies : Python, NumPy, SciPy (solveur HiGHS), Pandas, Matplotlib et Plotly.
-|>
-|>
-""")
-
 page_presentation = Html(PRES.construire(GITHUB_URL, VERSION))
 pages = {"/": root_md, "presentation": page_presentation, "essai": page_essai, "experiences": page_experiences,
-         "a_propos": page_about,
-         # anciennes adresses : redirigées vers les pages qui absorbent leur contenu
+         # anciennes adresses : redirigées vers les pages qui absorbent leur contenu (« À propos » : fin de la Présentation)
+         "a_propos": page_presentation,
          "accueil": page_presentation, "comprendre": page_presentation, "politique": page_presentation,
          "resultats": page_presentation, "hypotheses": page_presentation, "instance": page_essai,
          "comparaison": page_essai, "cas_usage": page_experiences, "scenarios": page_experiences}

@@ -56,7 +56,7 @@ h2 { font-size: 26px !important; line-height: 32px !important; font-weight: 700 
      margin: 36px 0 12px 0 !important; }
 h3 { font-size: 21px !important; line-height: 28px !important; font-weight: 700 !important;
      margin: 4px 0 12px 0 !important; }
-h4 { font-size: 18px !important; line-height: 24px !important; font-weight: 700 !important; margin: 20px 0 8px 0 !important; }
+h4 { font-size: 20px !important; line-height: 26px !important; font-weight: 700 !important; margin: 24px 0 8px 0 !important; }
 .card h2 { margin-top: 4px !important; }
 
 /* ── Textes descriptifs (demande : 19px / 23px Montserrat) ─────────────────────────────── */
@@ -103,6 +103,13 @@ h1 .taipy-text, h2 .taipy-text, h3 .taipy-text { font: inherit !important; }
 .card.section { margin-top: 24px; }
 .nav-grid .nav-card { display: flex; flex-direction: column; height: 100%; }
 .nav-card .MuiButton-root { margin-top: auto; align-self: flex-start; }
+/* Intertitre d'une carte (Méthodes, Lancer) : même niveau que les titres des volets dépliables */
+.intertitre { display: block; font-weight: 700; font-size: 19px; line-height: 26px; margin: 24px 0 8px 0; }
+.intertitre.taipy-text { font-size: 19px !important; font-weight: 700 !important; }
+.MuiAccordion-heading, .MuiAccordion-heading .MuiAccordionSummary-content { font-size: 19px !important; line-height: 26px !important; }
+/* Titre de la fiche d'expérience : titre principal de la carte, au-dessus des intertitres (h4) */
+.sf-titre, .sf-titre.taipy-text { display: block; font-size: 23px !important; line-height: 30px !important; margin: 4px 0 16px 0; }
+/* Surtitre (campagne d'une fiche) : petite capitale au-dessus d'un titre, jamais seul comme titre de section */
 .step { display: block; font-weight: 700; color: var(--color-primary); text-transform: uppercase;
         letter-spacing: 0.06em; font-size: 13px; line-height: 18px; margin-bottom: 6px; }
 .empty-state { opacity: 0.9; }
@@ -163,6 +170,9 @@ h1 .taipy-text, h2 .taipy-text, h3 .taipy-text { font: inherit !important; }
   :root { --gutter: 16px; }
   h1 { font-size: 28px !important; line-height: 34px !important; }
   h2 { font-size: 22px !important; line-height: 28px !important; }
+  h3 { font-size: 19px !important; line-height: 26px !important; }
+  h4, .intertitre, .MuiAccordion-heading { font-size: 18px !important; line-height: 24px !important; }
+  .sf-titre, .sf-titre.taipy-text { font-size: 20px !important; line-height: 26px !important; }
   .hero { padding: 24px 20px; }
   .card { padding: 20px 18px !important; }
   .kpi-value { font-size: 26px; line-height: 32px; }
@@ -237,8 +247,11 @@ body.taipy-dark .plain.MuiButton-root:not(.Mui-disabled), body.taipy-dark .plain
 body.taipy-dark .js-plotly-plot .heatmaplayer, body.taipy-dark .js-plotly-plot .cbfills { filter: invert(1) hue-rotate(180deg); }
 
 /* Page « Comprendre l'algorithme » : animation HTML intégrée */
-.anim-frame{width:100%;height:80vh;min-height:560px;border:1px solid var(--ligne, #d9d7cf);border-radius:12px;background:transparent}
-@media (max-width:720px){.anim-frame{height:85vh}}
+/* Hauteur ajustée au contenu de l'étape par l'animation elle-même (pas de barre de défilement interne) ;
+   valeur de repli si le script ne s'exécute pas. */
+.anim-frame{display:block;width:100%;height:640px;border:1px solid var(--line, #d9d7cf);border-radius:12px;background:transparent;
+  transition:height 220ms ease-out}
+@media (prefers-reduced-motion: reduce){.anim-frame{transition:none}}
 
 
 /* ── Page « Présentation » (version 1.1.0) ───────────────────────────────────────────────── */
@@ -271,14 +284,35 @@ body.taipy-dark .sommaire { background: var(--color-background, #152b43); }
 .page-presentation .trois-cartes { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 12px 0 18px 0; }
 .page-presentation .cartes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 12px 0 24px 0; }
 .carte { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; box-sizing: border-box; }
-.carte h3 { margin: 0 0 8px 0 !important; font-size: 18px !important; line-height: 24px !important; }
+.carte h3 { margin: 0 0 10px 0 !important; font-size: 20px !important; line-height: 26px !important; }
 .carte p { margin: 0 0 8px 0; font-size: 16px !important; line-height: 1.45 !important; }
-.carte .valeur { font-size: 22px !important; font-weight: 700; line-height: 1.25 !important; }
+.carte .valeur { font-size: 19px !important; font-weight: 700; line-height: 1.3 !important; color: var(--color-primary, #1C5CAB);
+  font-variant-numeric: tabular-nums; }
+body.taipy-dark .carte .valeur { color: #8CB8FF; }
 .carte .comp { opacity: 0.8; font-size: 14px !important; }
 .carte-ok { border-left: 5px solid #1baf7a; }
 .carte-limite { border-left: 5px solid #eda100; }
 .page-presentation .deplier { border: 1px solid var(--line); border-radius: 12px; padding: 4px 20px 16px 20px; margin: 16px 0; }
-.page-presentation .deplier summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.page-presentation .deplier summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center;
+  gap: 14px; padding: 12px 0; list-style: none; max-width: none; }
+.page-presentation .deplier summary::-webkit-details-marker { display: none; }
+.page-presentation .deplier-texte { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.page-presentation .deplier-titre { font-size: 20px; line-height: 26px; font-weight: 700; }
+.page-presentation .deplier-indice { font-size: 16px; line-height: 22px; font-weight: 400; opacity: 0.8; }
+.page-presentation .badge-anim { flex: none; font-size: 13px; line-height: 18px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  color: #0B5A3E; background: rgba(27,175,122,0.16); border: 1px solid rgba(27,175,122,0.45); }
+body.taipy-dark .page-presentation .badge-anim { color: #7FE0BA; background: rgba(27,175,122,0.14); }
+.page-presentation .chevron { flex: none; width: 12px; height: 12px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor;
+  transform: rotate(45deg); margin: -6px 6px 0 4px; transition: transform 200ms ease-out; opacity: 0.8; }
+.page-presentation .deplier[open] .chevron { transform: rotate(225deg); margin-top: 6px; }
+@media (hover: hover) {   /* écrans tactiles : pas de survol « collant » après un toucher */
+  .page-presentation .deplier summary:hover .deplier-titre { color: var(--color-primary, #1C5CAB); }
+  body.taipy-dark .page-presentation .deplier summary:hover .deplier-titre { color: #8CB8FF; } }
+@media (max-width: 640px) { .page-presentation .badge-anim { display: none; } .page-presentation .deplier-titre { font-size: 18px; } }
+/* Mode lecture de l'animation : le cadre couvre toute la fenêtre (superposition, sans plein écran du navigateur) */
+.anim-frame.anim-lecture { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
+  height: 100dvh !important; z-index: 3000; border: 0 !important; border-radius: 0 !important; transition: none; }
+html.anim-lecture-active, html.anim-lecture-active body { overflow: hidden !important; }
 .page-presentation .figure { margin: 24px auto 4px auto; }
 .page-presentation .legende { margin: 6px 0 4px 0 !important; text-align: center; font-size: 15px !important; max-width: none; }
 .page-presentation .tableau-limites { border-collapse: collapse; width: 100%; margin: 12px 0; }
@@ -298,10 +332,31 @@ body.taipy-dark .sommaire { background: var(--color-background, #152b43); }
   .page-presentation .tableau-limites tbody th { width: 30%; }
   .page-presentation .sous-titre { font-size: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bouton { transition: none; } }
+/* Sommaire : lien de la section visible ; arrivée sur une section par un fondu ascendant (assets/js/ancres.js) */
+.sommaire a.actif { background: var(--soft); box-shadow: inset 0 -3px 0 var(--color-primary, #1C5CAB); }
+body.taipy-dark .sommaire a.actif { box-shadow: inset 0 -3px 0 #8CB8FF; }
+@keyframes section-arrivee { from { opacity: 0.35; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+/* « backwards » et non « both » : une transformation conservée après l'animation ferait de la section le bloc
+   conteneur des éléments fixes (le mode lecture de l'animation ne couvrirait plus la fenêtre). */
+.page-presentation .bloc.section-atteinte { animation: section-arrivee 520ms cubic-bezier(.2,.7,.2,1) backwards; }
+.page-presentation #a-propos .deux-colonnes { align-items: start; }
+.page-presentation .fiche { margin: 8px 0 16px 0; padding-left: 20px; }
+.page-presentation .carte li { font-size: 16px !important; line-height: 1.45 !important; margin-bottom: 6px; }
+.page-presentation .carte .sous-bloc { margin-top: 20px !important; }
+.page-presentation .telechargements { display: flex; flex-wrap: wrap; gap: 10px; max-width: none; }
+.page-presentation .carte .figure { margin: 8px 0 12px 0; }
+.page-presentation .carte .figure img { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto; }
+body.taipy-dark .page-presentation .carte .figure .img-clair, .page-presentation .carte .figure .img-sombre { display: none; }
+body.taipy-dark .page-presentation .carte .figure .img-sombre { display: block; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bouton { transition: none; }
+  .page-presentation .bloc.section-atteinte { animation: none; } }
 
 /* Taipy supprime les espaces au contact des balises en ligne : compensation par des marges */
-.page-presentation p > b { margin-right: 0.3em; }
+/* Le lecteur HTML de Taipy supprime les espaces en bord de texte : espace rétabli après un passage en gras
+   (« Lecture. Sur… ») et avant la valeur mise en avant d'une carte (« 0,0382 % → 0,0074 % »). */
+.page-presentation p > b, .page-presentation li > b { margin-right: 0.3em; }
+.page-presentation .carte .valeur > b { margin-left: 0.3em; }
+.page-presentation .titre-memoire { font-weight: 700; margin-bottom: 4px !important; }
 
 .page-presentation .citation em { margin: 0 0.3em; }
 

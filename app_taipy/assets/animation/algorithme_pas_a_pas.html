@@ -1,78 +1,156 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comprendre l'algorithme : l'algorithme génétique et son pilotage par Q-learning</title>
 <style>
-:root{--bg:#fff;--card:#f1efe8;--tx:#1f1e1c;--tx2:#5f5e5a;--bd:#d9d7cf;--pu:#CADCFC;--pux:#14325F;--te:#9FE1CB;--tex:#085041;--co:#F5C4B3;--cox:#712B13;--am:#FAC775;--amx:#633806;--ac:#1C5CAB}
+:root{--t-xs:12px;--t-sm:14px;--t-md:15px;--t-lg:18px;--t-xl:20px;--bg:#fff;--card:#f1efe8;--tx:#1f1e1c;--tx2:#5f5e5a;--bd:#d9d7cf;--pu:#CADCFC;--pux:#14325F;--te:#9FE1CB;--tex:#085041;--co:#F5C4B3;--cox:#712B13;--am:#FAC775;--amx:#633806;--ac:#1C5CAB}
 :root.dark{--bg:#1c1b19;--card:#2a2926;--tx:#f1efe8;--tx2:#b4b2a9;--bd:#42413c;--ac:#8CB8FF}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);font:var(--t-md)/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:600px;margin:0 auto;padding:14px 14px 0}
-h1{font-size:19px;font-weight:500;margin:0 0 8px}
-h2{font-size:18px;font-weight:500;margin:0 0 6px}
+h1{font-size:var(--t-xl);line-height:1.3;font-weight:500;margin:0 0 8px}
+h2{font-size:var(--t-lg);line-height:1.35;font-weight:500;margin:0 0 6px}
 p{margin:0 0 10px}
 .dots{display:flex;gap:4px;margin:0 0 14px}
 .dots button{flex:1;height:8px;padding:0;border:none;border-radius:4px;background:var(--bd);cursor:pointer}
 .dots button.done{background:var(--ac);opacity:.45}
 .dots button.cur{background:var(--ac);opacity:1}
-.k{font-size:12px;color:var(--tx2)}
-.lead{color:var(--tx2);font-size:14.5px}
+.k{font-size:var(--t-xs);line-height:1.4;color:var(--tx2)}
+.lead{color:var(--tx2);font-size:var(--t-md);line-height:1.55}
 .card{background:var(--card);border-radius:12px;padding:12px;margin:0 0 12px;transition:opacity .4s}
 .card.hid{opacity:0}
 .row{display:flex;align-items:center;gap:6px;margin:0 0 4px;transition:opacity .4s}
 .row.hid{opacity:0}
 .row.hl .cs{outline:2px solid var(--ac);outline-offset:2px;border-radius:6px}
-.lab{width:62px;font-size:12px;color:var(--tx2);flex:none;line-height:1.2}
+.lab{width:62px;font-size:var(--t-xs);color:var(--tx2);flex:none;line-height:1.2}
 .cs{display:flex;gap:3px}
-.g{width:36px;height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;border:0.5px solid var(--bd);background:var(--bg);color:var(--tx2);transition:opacity .3s,transform .3s,background .3s,box-shadow .2s;flex:none}
+.g{width:36px;height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:var(--t-md);font-weight:500;border:0.5px solid var(--bd);background:var(--bg);color:var(--tx2);transition:opacity .3s,transform .3s,background .3s,box-shadow .2s;flex:none}
 .g.on{background:var(--pu);color:var(--pux);border-color:#534AB7}
 .g.s0{border-color:#0F6E56}
 .g.s0.on{background:var(--te);color:var(--tex)}
 .g.s1{border-color:#993C1D}
 .g.s1.on{background:var(--co);color:var(--cox)}
 .g.fl{background:var(--am)!important;color:var(--amx)!important;border:2px solid #BA7517!important}
-.g.dice{font-size:11px;font-weight:400;background:var(--card)}
+.g.dice{font-size:var(--t-xs);letter-spacing:-.02em;font-weight:400;background:var(--card)}
 .g.dice.hit{background:var(--co);color:var(--cox);border-color:#993C1D;font-weight:500}
 .g.hid{opacity:0;transform:translateY(-8px)}
 .g.hl{box-shadow:0 0 0 2px var(--ac)}
 .g.cut{margin-left:8px;position:relative}
 .g.cut:before{content:"";position:absolute;left:-7px;top:-10px;bottom:-10px;border-left:2px dashed var(--ac)}
-.gh{width:36px;text-align:center;font-size:12px;line-height:1.2;flex:none}
-.gh small{display:block;font-size:11px;color:var(--tx2)}
+.gh{width:36px;text-align:center;font-size:var(--t-xs);line-height:1.2;flex:none}
+.gh small{display:block;font-size:var(--t-xs);color:var(--tx2)}
 .gh.cut{margin-left:8px}
-.tail{font-size:12px;color:var(--tx2);margin-left:2px;line-height:1.25;transition:opacity .4s}
+.tail{font-size:var(--t-xs);color:var(--tx2);margin-left:2px;line-height:1.25;transition:opacity .4s}
 .tail.hid{opacity:0}
-.ok{color:#0F6E56}.bad{color:#D85A30}
-@media(prefers-color-scheme:dark){.ok{color:#5DCAA5}.bad{color:#F0997B}}
+.ok{color:#0F6E56}.bad{color:#B23C17}
+:root.dark .ok{color:#5DCAA5}:root.dark .bad{color:#F0997B}
 .meter{height:10px;border-radius:5px;background:var(--bd);position:relative;overflow:hidden;margin:6px 0 4px}
 .meter b{position:absolute;left:0;top:0;bottom:0;background:var(--ac);transition:width .3s,background .3s}
 .meter b.over{background:#D85A30}
-.btn{font:inherit;font-size:14px;padding:8px 14px;border-radius:8px;border:0.5px solid var(--bd);background:var(--bg);color:var(--tx);cursor:pointer}
+.btn{font:inherit;font-size:var(--t-sm);line-height:1.3;min-height:36px;padding:8px 14px;border-radius:8px;border:0.5px solid var(--bd);background:var(--bg);color:var(--tx);cursor:pointer}
 .btn:hover{background:var(--card)}
 .btn.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 .nav{position:sticky;bottom:0;background:var(--bg);border-top:0.5px solid var(--bd);padding:10px 0 12px;margin-top:10px;display:flex;gap:8px;align-items:center}
-.nav .sp{flex:1;text-align:center;font-size:12px;color:var(--tx2)}
+.nav .sp{flex:1;text-align:center;font-size:var(--t-xs);color:var(--tx2)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
-.note{font-size:13.5px;color:var(--tx2);margin:6px 0 0}
+.note{font-size:var(--t-sm);line-height:1.5;color:var(--tx2);margin:6px 0 0}
 .note b{font-weight:500;color:var(--tx)}
-.st{min-height:42px;font-size:13.5px;color:var(--tx);margin:8px 0 0}
-.tk{border-left:2px solid var(--ac);padding:2px 0 2px 10px;margin:12px 0 4px;font-size:14px}
-.sl{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--tx2);margin:0 0 8px}
+.st{min-height:42px;font-size:var(--t-sm);line-height:1.5;color:var(--tx);margin:8px 0 0}
+.tk{border-left:2px solid var(--ac);padding:2px 0 2px 10px;margin:12px 0 4px;font-size:var(--t-sm);line-height:1.5}
+.sl{display:flex;align-items:center;gap:10px;font-size:var(--t-sm);color:var(--tx2);margin:0 0 8px}
 .sl input{flex:1;min-width:0}
 .sl b{color:var(--tx);font-weight:500;min-width:34px;text-align:right}
-.duel{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:6px 0;border-bottom:0.5px solid var(--bd);transition:opacity .4s}
+.duel{display:flex;align-items:center;gap:8px;font-size:var(--t-sm);padding:6px 0;border-bottom:0.5px solid var(--bd);transition:opacity .4s}
 .duel.hid{opacity:0}
 .win{font-weight:500;color:#0F6E56}
-@media(prefers-color-scheme:dark){.win{color:#5DCAA5}}
-.pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;background:var(--card);margin:2px 2px 2px 0}
-.brow{display:grid;grid-template-columns:28px 1fr 78px;gap:8px;align-items:center;font-size:12px;margin:0 0 5px;transition:opacity .4s}
+:root.dark .win{color:#5DCAA5}
+.pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:var(--t-xs);background:var(--card);margin:2px 2px 2px 0}
+.brow{display:grid;grid-template-columns:28px 1fr 78px;gap:8px;align-items:center;font-size:var(--t-xs);margin:0 0 5px;transition:opacity .4s}
 .brow.hid{opacity:0}
 .bw{height:10px;background:var(--bd);border-radius:5px;position:relative;overflow:hidden}
 .bw b{position:absolute;left:0;top:0;bottom:0;background:var(--ac);border-radius:5px}
 .bw i{position:absolute;left:0;top:3px;bottom:3px;background:#0F6E56;opacity:.85;border-radius:3px}
-.qrow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.qrow .btn.sel{background:var(--ac);color:#fff;border-color:var(--ac)}.brow.pick{font-weight:600;color:var(--ac)}.brow.qr{grid-template-columns:96px 1fr 56px}.brow span.qlab{width:96px;min-width:96px;flex:none;overflow:visible;font-size:13px;color:var(--tx2)}</style></head>
+.qrow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.qrow .btn.sel{background:var(--ac);color:#fff;border-color:var(--ac)}.brow.pick{font-weight:600;color:var(--ac)}.brow.qr{grid-template-columns:96px 1fr 56px}.brow span.qlab{width:96px;min-width:96px;flex:none;overflow:visible;font-size:var(--t-sm);color:var(--tx2)}.c-p1{color:#0F6E56}.c-p2{color:#993C1D}.c-mut{color:#D85A30}.c-fl{color:#BA7517}
+/* Thème sombre : contrastes vérifiés (texte ≥ 4,5:1 sur --bg et --card) */
+:root.dark .c-p1{color:#5DCAA5}:root.dark .c-p2{color:#F0997B}:root.dark .c-mut{color:#F0997B}:root.dark .c-fl{color:#FAC775}
+:root.dark .btn.p,:root.dark .qrow .btn.sel{color:#10213D}
+:root.dark .meter b.over{background:#F0997B}:root.dark .bw i{background:#5DCAA5}
+:root.dark .g.s0{border-color:#5DCAA5}:root.dark .g.s1,:root.dark .g.dice.hit{border-color:#F0997B}
+/* Intégrée dans l'application : la hauteur du cadre suit le contenu, sans barre de défilement interne */
+html.integre,html.integre body{overflow:hidden}
+html.integre .nav{position:static}
+/* Mode lecture (plein écran, à la manière d'un lecteur de diapositives) */
+.tete{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px}.tete h1{margin:0}
+.btn.lect{display:none;align-items:center;gap:6px;font-size:var(--t-sm);padding:6px 12px;flex:none}
+html.integre .btn.lect{display:inline-flex}
+.btn svg,.fermer svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fermer{display:none;position:fixed;top:14px;right:14px;z-index:50;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:500;
+  padding:8px 14px;border-radius:8px;border:0.5px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.fermer:hover{background:var(--bg)}
+.btn:focus-visible,.fermer:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+/* Mode lecture : l'animation occupe toute la fenêtre (sans plein écran du navigateur). En-tête et navigation
+   restent fixes ; l'étape est mise à l'échelle de l'espace libre (zoom calculé par le script) et centrée dans
+   les deux directions, sans aucun défilement. Les étapes longues passent sur deux ou trois colonnes (attribut
+   data-cols) lorsque cette disposition permet une plus grande échelle que la colonne unique. */
+html.lecture,html.lecture body{height:100%;overflow:hidden}
+html.lecture main{max-width:none;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:16px 24px 0}
+/* Position fixe : en-tête, indicateurs d'étapes et navigation gardent la même place et la même largeur quelle
+   que soit l'étape (seule la fenêtre les modifie) ; seul le contenu de l'étape s'adapte. */
+html.lecture .tete,html.lecture .dots,html.lecture .nav{width:100%;max-width:1200px;margin-left:auto;margin-right:auto;flex:none}
+html.lecture .tete{padding-right:116px;min-height:48px}
+html.lecture .scene{flex:1;min-height:0;overflow:hidden;display:flex;padding:12px 0}
+html.lecture .etape{width:640px;margin:auto;flex:none}
+.mesure{position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none}
+/* Longueur de ligne : 70 caractères au plus pour les paragraphes qui couvrent plusieurs colonnes */
+html.lecture .etape .lead,html.lecture .etape .tk,html.lecture .etape .note,html.lecture .etape>p{max-width:70ch}
+html.lecture[data-cols] .etape>.sl{max-width:600px}
+html.lecture[data-cols] .etape{display:grid;column-gap:20px;align-items:start}
+html.lecture[data-cols="2"] .etape{width:1240px;grid-template-columns:repeat(2,minmax(0,1fr))}
+html.lecture[data-cols="3"] .etape{width:1500px;grid-template-columns:repeat(3,minmax(0,1fr))}
+html.lecture[data-cols] .etape>*{grid-column:1/-1}
+html.lecture[data-cols] .etape>.card{grid-column:auto}
+html.lecture[data-cols] #mr{display:grid;column-gap:20px;align-items:start}
+html.lecture[data-cols="2"] #mr{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.lecture[data-cols="3"] #mr{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:14px}
+html.lecture[data-cols="3"] #mr .card{padding:10px}
+html.lecture .nav{position:static;margin-top:0}
+html.lecture .fermer{display:inline-flex}
+html.lecture .btn.lect{display:none}
+html.lecture .etape .masque{display:none!important}
+html.lecture .nav .sp:after{content:" · ← → pour naviguer, Échap pour fermer";opacity:.8}
+.astuce{display:none;margin:0;padding:4px 0 0;font-size:var(--t-xs);line-height:1.4;color:var(--tx2);text-align:center;flex:none}
+html.lecture.petite .astuce{display:block}
+html.lecture .nav .btn,html.lecture .fermer{min-height:44px}
+html.lecture .nav{gap:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+/* Petits écrans : en-tête compact, bouton de fermeture réduit à son icône (44 × 44), marges des zones sûres */
+/* Écrans peu hauts (téléphone en paysage) : titre masqué, points de progression à côté du bouton de fermeture */
+@media(max-height:500px){
+  html.lecture main{padding-top:max(8px,env(safe-area-inset-top))}
+  html.lecture .tete{display:none}
+  html.lecture .dots{padding-right:64px;margin:14px auto 0}
+  html.lecture .fermer{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:44px;height:44px;padding:0;justify-content:center}
+  html.lecture .fermer .txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  html.lecture .scene{padding:4px 0}
+  html.lecture .nav{padding-top:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  html.lecture .nav .sp:after{content:none}
+}
+@media(max-width:700px){
+  html.lecture main{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+  html.lecture .tete{padding-right:56px;min-height:44px;margin-bottom:4px}
+  html.lecture .tete h1{font-size:var(--t-md);line-height:1.3}
+  html.lecture .dots{margin-bottom:6px}
+  html.lecture .fermer{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:44px;height:44px;padding:0;justify-content:center}
+  html.lecture .fermer .txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  html.lecture .scene{padding:6px 0}
+  html.lecture .nav{padding-top:8px}
+  html.lecture .nav .sp:after{content:none}
+  .tete{flex-wrap:wrap}
+}
+</style></head>
 <body><main>
-<h1>Comprendre l'algorithme, pas à pas</h1>
+<div class="tete"><h1>Comprendre l'algorithme, pas à pas</h1><button class="btn lect" id="lecture" type="button" aria-label="Ouvrir le mode lecture sur toute la fenêtre" title="Mode lecture (toute la fenêtre)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Mode lecture</button></div>
+<button class="fermer" id="fermer" type="button" aria-label="Fermer le mode lecture et revenir à la page" title="Fermer (Échap)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="txt">Fermer</span></button>
 <div class="dots" id="dots"></div>
-<div id="stage"></div>
+<div class="scene" id="scene"><div id="stage" class="etape"></div></div>
+<p class="astuce" id="astuce">Contenu réduit pour tenir à l'écran : écartez deux doigts pour agrandir.</p>
 <div class="nav"><button class="btn" id="prev">Précédent</button><span class="sp" id="pos"></span><button class="btn p" id="next">Suivant</button></div>
 </main>
 <script>
@@ -180,7 +258,7 @@ function animCols(root,o){
 }
 const tk=t=>'<p class="tk">'+t+'</p>';
 
-function s0(){return '<h2>Le problème du sac à dos</h2><p class="lead">Un sac supporte au plus <b>'+CAP+' kg</b>. On choisit parmi 5 objets, chacun pris en entier ou laissé (0 ou 1). Objectif : la plus grande valeur possible.</p><div class="card" id="items">'+L.split('').map((c,j)=>'<div class="row"><span class="lab" style="width:auto;font-size:15px;color:var(--tx);font-weight:500">Objet '+c+'</span><span class="tail" style="font-size:14px">'+W[j]+' kg · valeur '+V[j]+'</span></div>').join('')+'</div><div class="acts"><button class="btn p" id="an">Tester les 32 combinaisons</button></div><div class="card" id="scan" style="display:none"></div><p>Avec 5 objets, il n\'y a que 32 combinaisons : on pourrait tout tester. Avec 100 objets, il y en aurait plus que d\'atomes dans l\'univers. Un algorithme génétique cherche une bonne solution sans tout essayer.</p>'+tk('Ici, la meilleure solution est <b>'+names(OB)+'</b> : '+ev(OB).w+' kg, valeur '+OPT+'. Gardez-la en tête pour juger l\'algorithme.')}
+function s0(){return '<h2>Le problème du sac à dos</h2><p class="lead">Un sac supporte au plus <b>'+CAP+' kg</b>. On choisit parmi 5 objets, chacun pris en entier ou laissé (0 ou 1). Objectif : la plus grande valeur possible.</p><div class="card" id="items">'+L.split('').map((c,j)=>'<div class="row"><span class="lab" style="width:auto;font-size:var(--t-md);color:var(--tx);font-weight:500">Objet '+c+'</span><span class="tail" style="font-size:var(--t-sm)">'+W[j]+' kg · valeur '+V[j]+'</span></div>').join('')+'</div><div class="acts"><button class="btn p" id="an">Tester les 32 combinaisons</button></div><div class="card" id="scan" style="display:none"></div><p>Avec 5 objets, il n\'y a que 32 combinaisons : on pourrait tout tester. Avec 100 objets, il y en aurait plus que d\'atomes dans l\'univers. Un algorithme génétique cherche une bonne solution sans tout essayer.</p>'+tk('Ici, la meilleure solution est <b>'+names(OB)+'</b> : '+ev(OB).w+' kg, valeur '+OPT+'. Gardez-la en tête pour juger l\'algorithme.')}
 function s0post(){
   $('an').onclick=()=>{
     clearT();const box=$('scan');box.style.display='block';let best=-1,bb=[];
@@ -268,7 +346,7 @@ function crossRows(c){
 function s5(){
   let h='<h2>Croisement à un point</h2><p class="lead">Chaque couple de parents échange du matériel génétique. On choisit un point de coupe : l\'enfant 1 prend le début du parent 1 et la fin du parent 2, l\'enfant 2 fait l\'inverse. Déplacez le point de coupe pour voir l\'effet.</p>';
   for(let c=0;c<2;c++)h+='<div class="card" id="cc'+c+'"><div style="font-weight:500;margin-bottom:6px">Couple '+(c+1)+'</div><div class="sl"><span>Coupe après le gène</span><input type="range" min="1" max="'+(N-1)+'" value="'+cuts[c]+'" data-c="'+c+'"><b id="cv'+c+'">'+cuts[c]+'</b></div><div id="cr'+c+'">'+crossRows(c)+'</div><p class="st" id="cs'+c+'"></p></div>';
-  h+='<div class="acts"><button class="btn p" id="an">Animer le croisement</button></div><div class="k"><span style="color:#0F6E56">■</span> gènes venant du premier parent du couple · <span style="color:#993C1D">■</span> gènes du second</div>';
+  h+='<div class="acts"><button class="btn p" id="an">Animer le croisement</button></div><div class="k"><span class="c-p1">■</span> gènes venant du premier parent du couple · <span class="c-p2">■</span> gènes du second</div>';
   return h+tk('Le croisement combine deux solutions déjà bonnes : l\'enfant peut hériter du meilleur des deux, ou du pire. C\'est un pari, tenté sur toute la population.');
 }
 function s5post(){
@@ -295,7 +373,7 @@ function mutCard(i){
 }
 function mutRows(){return [0,1,2,3].map(mutCard).join('')}
 function s6(){
-  return '<h2>Mutation</h2><p class="lead">Pour chaque gène de chaque enfant, on lance un dé entre 0 et 1. Si le résultat est inférieur au taux de mutation, le bit est inversé (0 devient 1, 1 devient 0). Sinon, il ne bouge pas.</p><div class="sl"><span>Taux de mutation</span><input type="range" id="pm" min="0" max="60" value="'+Math.round(pm*100)+'"><b id="pmv">'+Math.round(pm*100)+' %</b></div><div class="acts"><button class="btn" id="dice">Relancer les dés</button><button class="btn p" id="an">Animer la mutation</button></div><div id="mr">'+mutRows()+'</div><div class="k"><span style="color:#D85A30">■</span> dé inférieur au taux : le gène est inversé · <span style="color:#BA7517">■</span> gène muté</div>'+tk('Le taux est volontairement élevé ici pour que ce soit visible. En pratique, on prend souvent de l\'ordre de 1 / (nombre de gènes). La mutation introduit des gènes que la population n\'avait plus, ou pas encore.');
+  return '<h2>Mutation</h2><p class="lead">Pour chaque gène de chaque enfant, on lance un dé entre 0 et 1. Si le résultat est inférieur au taux de mutation, le bit est inversé (0 devient 1, 1 devient 0). Sinon, il ne bouge pas.</p><div class="sl"><span>Taux de mutation</span><input type="range" id="pm" min="0" max="60" value="'+Math.round(pm*100)+'"><b id="pmv">'+Math.round(pm*100)+' %</b></div><div class="acts"><button class="btn" id="dice">Relancer les dés</button><button class="btn p" id="an">Animer la mutation</button></div><div id="mr">'+mutRows()+'</div><div class="k"><span class="c-mut">■</span> dé inférieur au taux : le gène est inversé · <span class="c-fl">■</span> gène muté</div>'+tk('Le taux est volontairement élevé ici pour que ce soit visible. En pratique, on prend souvent de l\'ordre de 1 / (nombre de gènes). La mutation introduit des gènes que la population n\'avait plus, ou pas encore.');
 }
 function s6post(){
   $('pm').oninput=e=>{clearT();pm=e.target.value/100;$('pmv').textContent=e.target.value+' %';$('mr').innerHTML=mutRows()};
@@ -380,4 +458,116 @@ function render(auto){
 $('prev').onclick=()=>{if(step>0){step--;render();window.scrollTo(0,0)}};
 $('next').onclick=()=>{if(step<STEPS.length-1){step++;render();window.scrollTo(0,0)}};
 scen();render();
-</script></body></html>
+</script><script>
+/* Hauteur du cadre ajustée au contenu de l'étape affichée (page intégrée de même origine). */
+(function(){let f=null;try{f=window.frameElement}catch(e){}if(!f)return;
+document.documentElement.classList.add('integre');
+const ajuster=()=>{if(document.documentElement.classList.contains('lecture'))return;const h=Math.ceil(document.querySelector('main').getBoundingClientRect().height)+16;
+if(Math.abs(f.offsetHeight-h)>2)f.style.height=h+'px'};
+new ResizeObserver(ajuster).observe(document.querySelector('main'));window.addEventListener('load',ajuster);ajuster();
+/* Changement d'étape : si le haut de l'animation est sorti de l'écran, la page hôte y revient. */
+const pos=document.getElementById('pos');if(pos)new MutationObserver(()=>{try{if(f.getBoundingClientRect().top<0)
+f.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}catch(e){}})
+.observe(pos,{childList:true,characterData:true,subtree:true});
+/* Mode lecture : le cadre couvre toute la fenêtre de la page hôte (superposition, sans plein écran du navigateur) ;
+   le bouton « Fermer », en haut à droite, ou la touche Échap ramènent à la page. */
+const R=document.documentElement,pd=window.parent.document,btnO=document.getElementById('lecture'),btnF=document.getElementById('fermer');
+const scene=document.getElementById('scene'),stage=document.getElementById('stage');
+let echelle=1,attente=0;
+/* Disposition et échelle de l'étape : pour chaque disposition (une colonne, à la largeur disponible jusqu'à 640 px ;
+   deux colonnes, 1240 px), on mesure le contenu à l'échelle 1 et l'on calcule l'échelle qui le fait tenir en entier
+   dans la scène ; la disposition retenue est celle qui donne la plus grande échelle (plafonnée à 1,6). Aucun
+   plancher : le contenu tient toujours sans défilement. */
+/* Échelle du mode lecture, à la manière d'un lecteur de diapositives : une échelle COMMUNE à toutes les étapes,
+   pour que le texte garde la même taille d'une étape à l'autre.
+   1. Les 10 étapes sont mesurées hors écran (gabarit .mesure) ; pour chacune, on retient la disposition (1, 2 ou
+      3 colonnes) qui permet la plus grande échelle sans dépasser l'espace libre.
+   2. L'échelle commune S est celle de l'étape la plus contraignante (le texte a alors la même taille partout),
+      plafonnée à 1,5 et jamais inférieure au plancher de lisibilité (0,9 sur ordinateur, 1 sur petit écran).
+   3. L'étape affichée prend la disposition la plus simple qui tient à l'échelle S ; si aucune ne tient, la
+      meilleure disposition est réduite juste assez pour que tout soit visible (jamais de défilement).
+   L'en-tête et la navigation suivent S, entre 1 (cibles tactiles de 44 px) et 1,2. */
+const chrome=[document.querySelector('.tete'),document.getElementById('dots'),document.querySelector('.nav'),document.getElementById('astuce')];
+let S=1,cle='';
+const espace=()=>{const cs=getComputedStyle(scene);
+  /* 2 px de marge : arrondis du zoom */
+  return [scene.clientWidth-2,scene.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2]};
+const essai=(el,n,dw,dh)=>{if(n>1)R.dataset.cols=n;else delete R.dataset.cols;
+  el.style.width=n>1?'':Math.min(640,dw)+'px';el.style.zoom=1;
+  return Math.min(dw/el.offsetWidth,dh/el.offsetHeight)};
+/* cible définie : disposition la plus simple qui l'atteint ; sinon : la plus grande échelle (une colonne de plus
+   doit apporter au moins 5 %) */
+const disposer=(el,dw,dh,cible)=>{let best={n:1,z:essai(el,1,dw,dh)};
+  if(cible&&best.z>=cible)return best;
+  for(const n of [2,3]){const z=essai(el,n,dw,dh);if(cible&&z>=cible)return {n,z};if(z>best.z*1.05)best={n,z}}
+  return best};
+const echelleCommune=(dw,dh)=>{const m=document.createElement('div');m.className='etape mesure';m.setAttribute('aria-hidden','true');
+  scene.appendChild(m);const zs=[];
+  STEPS.forEach((st,i)=>{m.innerHTML='<div class="k" style="margin-bottom:4px">Étape '+(i+1)+' sur '+STEPS.length+'</div>'+st[1]();
+    zs.push(Math.min(disposer(m,dw,dh,0).z,1.5))});
+  m.remove();
+  /* plancher de lisibilité : texte courant d'au moins 13,5 px sur ordinateur, 15 px sur petit écran */
+  const plancher=innerWidth<700?1:0.9;return Math.min(1.5,Math.max(Math.min(...zs),plancher))};
+const zoomChrome=z=>chrome.forEach(e=>{if(e)e.style.zoom=z});
+const ajusterEchelle=()=>{attente=0;if(!R.classList.contains('lecture'))return;
+  const k=innerWidth+'x'+innerHeight;
+  if(k!==cle){cle=k;
+    /* deux passes : l'échelle de l'en-tête et de la navigation modifie l'espace libre */
+    for(let passe=0;passe<2;passe++){const [dw,dh]=espace();S=echelleCommune(dw,dh);
+      const zc=Math.min(Math.max(S,1),1.2);const avant=+(chrome[0].style.zoom||1);zoomChrome(zc);if(Math.abs(zc-avant)<0.02)break}}
+  const [dw,dh]=espace();
+  /* Sous-pages : si l'étape n'atteint pas l'échelle commune, ses cartes sont réparties en groupes consécutifs
+     (le plus grand nombre de cartes par groupe qui tient à l'échelle S) ; le titre, la consigne et les actions
+     restent visibles sur chaque sous-page. */
+  const unites=[...stage.querySelectorAll(':scope>.card,:scope #mr>.card')].filter(u=>u.childElementCount>0);
+  unites.forEach(u=>u.classList.remove('masque'));groupes=null;
+  let b=disposer(stage,dw,dh,S);
+  if(b.z<S*0.97&&unites.length>1){
+    const montrer=g=>unites.forEach((u,i)=>u.classList.toggle('masque',!g.includes(i)));
+    let choix=null;
+    for(let k=unites.length-1;k>=1&&!choix;k--){const gs=[];for(let i=0;i<unites.length;i+=k)gs.push([...Array(Math.min(k,unites.length-i)).keys()].map(j=>i+j));
+      if(gs.every(g=>{montrer(g);return disposer(stage,dw,dh,S).z>=S*0.97})||k===1)choix=gs}
+    groupes=choix;if(versFin){sous=groupes.length-1}sous=Math.min(sous,groupes.length-1);
+    montrer(groupes[sous]);b=disposer(stage,dw,dh,S)}
+  else sous=0;
+  versFin=false;
+  if(b.n>1)R.dataset.cols=b.n;else delete R.dataset.cols;stage.style.width=b.n>1?'':Math.min(640,dw)+'px';
+  const z=Math.min(S,b.z)*0.99;R.classList.toggle('petite',z<0.6);
+  echelle=Math.abs(z-echelle)<0.005?echelle:z;stage.style.zoom=echelle;
+  /* repère « partie i/n » et boutons de navigation tenant compte des sous-pages */
+  const nom=STEPS[step][0],txt=groupes?nom+' · partie '+(sous+1)+'/'+groupes.length:nom;
+  if($('pos').textContent!==txt)$('pos').textContent=txt;
+  $('prev').style.visibility=(step>0||sous>0)?'visible':'hidden';
+  $('next').style.visibility=(step<STEPS.length-1||(groupes&&sous<groupes.length-1))?'visible':'hidden'};
+let groupes=null,sous=0,versFin=false;
+const suivantOrig=$('next').onclick,precedentOrig=$('prev').onclick;
+$('next').onclick=()=>{if(R.classList.contains('lecture')&&groupes&&sous<groupes.length-1){sous++;ajusterEchelle();return}
+  sous=0;suivantOrig()};
+$('prev').onclick=()=>{if(R.classList.contains('lecture')&&groupes&&sous>0){sous--;ajusterEchelle();return}
+  sous=0;if(R.classList.contains('lecture')&&step>0)versFin=true;precedentOrig()};
+const planifier=()=>{if(!attente)attente=requestAnimationFrame(ajusterEchelle)};
+const ro=new ResizeObserver(planifier);ro.observe(scene);ro.observe(stage);
+new MutationObserver(()=>{if(!versFin)sous=0;planifier();scene.scrollTop=0}).observe(stage,{childList:true});
+window.addEventListener('resize',planifier);
+const ouvrir=()=>{if(R.classList.contains('lecture'))return;
+  /* sécurité : aucun ancêtre transformé ne doit contenir le cadre fixe */
+  for(let e=f.parentElement;e;e=e.parentElement)e.classList.remove('section-atteinte');R.classList.add('lecture');f.classList.add('anim-lecture');
+  pd.documentElement.classList.add('anim-lecture-active');echelle=1;cle='';ajusterEchelle();btnF.focus()};
+const fermer=()=>{if(!R.classList.contains('lecture'))return;R.classList.remove('lecture');f.classList.remove('anim-lecture');
+  pd.documentElement.classList.remove('anim-lecture-active');stage.style.zoom='';stage.style.width='';delete R.dataset.cols;R.classList.remove('petite');zoomChrome('');
+  stage.querySelectorAll('.masque').forEach(u=>u.classList.remove('masque'));groupes=null;sous=0;$('pos').textContent=STEPS[step][0];
+  $('prev').style.visibility=step?'visible':'hidden';$('next').style.visibility=step<STEPS.length-1?'visible':'hidden';ajuster();btnO.focus();
+  try{f.scrollIntoView({block:'start'})}catch(e){}};
+btnO.addEventListener('click',ouvrir);btnF.addEventListener('click',fermer);
+/* Écrans tactiles : balayage horizontal pour changer d'étape (sauf sur un curseur) */
+let tx=null,ty=null;
+scene.addEventListener('touchstart',e=>{if(!R.classList.contains('lecture')||e.touches.length!==1||e.target.closest('input')){tx=null;return}
+  tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+scene.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(dy)){const b=dx<0?$('next'):$('prev');if(b&&b.style.visibility!=='hidden')b.click()}},{passive:true});
+document.addEventListener('keydown',e=>{if(!R.classList.contains('lecture'))return;const t=e.target.tagName;
+  if(e.key==='Escape'){e.preventDefault();fermer()}
+  else if(t!=='INPUT'&&t!=='TEXTAREA'){const b=e.key==='ArrowRight'?$('next'):e.key==='ArrowLeft'?$('prev'):null;
+    if(b&&b.style.visibility!=='hidden'){e.preventDefault();b.click()}}})})();
+</script>
+</body></html>

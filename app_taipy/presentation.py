@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 RALAIVAO Niaiko Michaël
 """Page « Présentation » : une seule page, sans aucun calcul, qui présente le problème, les algorithmes, la
-contribution, les résultats et les limites. Les chiffres viennent de contenus.py (synchronisé avec le mémoire)
+contribution, les résultats, les limites et la fiche « À propos » (auteur, encadrement, architecture,
+documents). Les chiffres viennent de contenus.py (synchronisé avec le mémoire)
 et les figures de assets/figures/ (script preparer_references.py)."""
 from __future__ import annotations
 
@@ -58,7 +59,9 @@ def construire(github_url: str, version: str) -> str:
 <tr><th scope="row">Temps de calcul égal</th><td>À temps de calcul égal (4 s par exécution sur E1, un seul processus), le classement est inchangé : le pilotage réalise 14 % de générations de moins que l'algorithme standard et reste nettement meilleur que lui (0,0069 % contre 0,0375 %), mais l'écart avec les opérateurs aléatoires reste faible (0,0105 %). Le budget est environ trois fois plus grand que celui des campagnes à 200 générations. Sur le sac à dos multidimensionnel, la PLNE à 2 s reste meilleure.</td></tr>
 <tr><th scope="row">Transfert</th><td>Non établi vers le sac à dos multidimensionnel ; sur le cas des machines virtuelles, la PLNE reste meilleure.</td></tr>
 </tbody></table>"""
-    return f"""
+    # La balise <head> charge le défilement doux du sommaire (Taipy la transmet au navigateur).
+    return f"""<head><script src="/assets/js/ancres.js" defer="defer"></script></head>
+<body>
 <div class="page-presentation">
 <header class="bandeau">
 <h1>Un algorithme génétique qui apprend à choisir ses opérateurs</h1>
@@ -68,7 +71,7 @@ def construire(github_url: str, version: str) -> str:
 </header>
 
 <nav class="sommaire" aria-label="Sommaire de la page">
-<a href="#probleme">Problème</a><a href="#algorithmes">Algorithmes</a><a href="#contribution">Contribution</a><a href="#resultats">Résultats</a><a href="#limites">Limites</a><a href="#reproduire">Reproduire</a>
+<a href="#probleme">Problème</a><a href="#algorithmes">Algorithmes</a><a href="#contribution">Contribution</a><a href="#resultats">Résultats</a><a href="#limites">Limites</a><a href="#reproduire">Reproduire</a><a href="#a-propos">À propos</a>
 </nav>
 
 <section id="probleme" class="bloc">
@@ -86,8 +89,8 @@ def construire(github_url: str, version: str) -> str:
 <p>Un agent observe la population (diversité, stagnation, avancement : 27 états) et choisit l'un des 9 couples (croisement, mutation). Sa récompense est l'amélioration du meilleur individu ; il retient ses préférences dans une table Q.</p></div>
 </div>
 <details class="deplier">
-<summary>Voir l'algorithme pas à pas</summary>
-<p>Sur un exemple de cinq objets, l'animation déroule le codage, l'évaluation, la sélection, le croisement, la mutation et l'élitisme, puis le choix du couple d'opérateurs par l'agent. Les calculs se font dans votre navigateur : rien n'est envoyé au serveur.</p>
+<summary><span class="deplier-texte"><span class="deplier-titre">Voir l'algorithme pas à pas</span><span class="deplier-indice">Explications animées et plus approfondies, en 10 étapes interactives · mode lecture sur toute la fenêtre</span></span><span class="badge-anim">Animation</span><span class="chevron" aria-hidden="true"></span></summary>
+<p>Sur un exemple de cinq objets, l'animation déroule le codage, l'évaluation, la sélection, le croisement, la mutation et l'élitisme, puis le choix du couple d'opérateurs par l'agent. Les calculs se font dans votre navigateur : rien n'est envoyé au serveur. Le bouton « Mode lecture » affiche l'animation sur toute la fenêtre, à la manière d'un lecteur de diapositives (flèches du clavier pour changer d'étape, Échap ou « Fermer » pour revenir à la page).</p>
 <iframe class="anim-frame" src="/assets/animation/algorithme_pas_a_pas.html" title="Animation pas à pas de l'algorithme génétique et du pilotage par Q-learning" loading="lazy"></iframe>
 </details>
 </section>
@@ -122,7 +125,36 @@ def construire(github_url: str, version: str) -> str:
 <p class="actions"><a class="bouton bouton-plein" href="/essai">Essayer vous-même</a><a class="bouton" href="/experiences">Reproduire nos expériences</a></p>
 <p>Code, données et résultats : <a href="{github_url}">{github_url}</a> · version déployée : {version}.</p>
 <p class="citation">RALAIVAO, N. M. (2026). <em>Intégration de l'apprentissage par renforcement dans l'algorithme génétique pour la résolution du problème de sac à dos complexe</em> [Mémoire de Master Recherche en Informatique, École Nationale d'Informatique, Université de Fianarantsoa].</p>
-<p class="pied-liens"><a href="/a_propos">À propos et citation</a></p>
+</section>
+
+<section id="a-propos" class="bloc">
+<h2>À propos</h2>
+<div class="deux-colonnes">
+<div class="carte">
+<h3>Le projet</h3>
+<p class="titre-memoire">Intégration de l'apprentissage par renforcement dans l'algorithme génétique pour la résolution du problème de sac à dos complexe</p>
+<p>Mémoire de Master Recherche en Informatique.</p>
+<ul class="fiche">
+<li><b>Auteur :</b>RALAIVAO Niaiko Michaël</li>
+<li><b>Encadrement :</b>Pr MAHATODY Thomas ; Dr RABETAFIKA Louis Haja ; Dr RATOVONDRAHONA Alain Josué</li>
+<li><b>Établissement :</b>École Nationale d'Informatique, Université de Fianarantsoa</li>
+<li><b>Laboratoire :</b>LIMAD, équipe GLoRIA (Génie Logiciel et Recherche émergente en Intelligence Artificielle)</li>
+</ul>
+<h3 class="sous-bloc">Documents</h3>
+<p class="telechargements"><taipy:file_download label="Analyse des résultats (PDF)">{{doc_resultats}}</taipy:file_download>
+<taipy:file_download label="Discussion (PDF)">{{doc_discussion}}</taipy:file_download></p>
+<p>Technologies : Python, NumPy, SciPy (solveur HiGHS), Pandas, Matplotlib et Plotly.</p>
+</div>
+<div class="carte">
+<h3>Architecture de la plateforme</h3>
+<div class="figure">
+<img class="img-clair" src="/assets/architecture_plateforme.png" alt="Architecture de la plateforme : interface, file de calcul, processus séparés et résultats figés" loading="lazy"></img>
+<img class="img-sombre" src="/assets/architecture_plateforme_sombre.png" alt="Architecture de la plateforme (thème sombre)" loading="lazy"></img>
+</div>
+<p>Les calculs demandés depuis l'interface passent par une file et s'exécutent dans des processus séparés, avec des limites de temps et de mémoire ; les expériences reproductibles relisent des résultats figés.</p>
+</div>
+</div>
 </section>
 </div>
+</body>
 """
