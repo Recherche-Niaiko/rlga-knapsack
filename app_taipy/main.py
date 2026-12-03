@@ -148,7 +148,7 @@ classe = "SC"
 classes = B.CLASSES
 classe_txt = CLASSES_TXT[classe]
 n_items = int(os.environ.get("RLGA_N_DEFAUT", 500))      # réglages initiaux (plus légers sur un petit hébergeur)
-seed = 0
+seed = 1   # instance d'illustration retenue pour la démonstration
 fichiers = B.list_files("Benchmark instances_01_KP")
 fichier = fichiers[0] if fichiers else ""
 
